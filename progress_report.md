@@ -26,7 +26,7 @@
 | **Frontend Logic** | Vanilla ES6+ JavaScript | OOP architecture with specialized controllers (`MainApp`, `EventsRouter`, `GalleryController`), dynamic hash routing, smooth viewport IntersectionObservers. |
 | **Backend Server** | Python 3.10+ / Flask 3.0+ | REST API routing, CORS handling, static asset serving with security file protection, async SMTP dispatch. |
 | **Cloud Database** | Supabase (PostgreSQL) | Primary persistent relational cloud store for volunteer registrations and contact inquiries. |
-| **Resilient Local Fallback** | JSON + CSV File System | Automatic zero-crash persistence: if cloud credentials are absent or network fails, data safely writes to `registrations.json`/`csv` and `contacts.json`/`csv`. |
+| **Resilient Local Fallback** | JSON + CSV File System | Automatic zero-crash persistence: if cloud credentials are absent or network fails, data safely writes to `data/` (outside `public/`, gitignored) as `registrations`, `contacts`, and `goods_donations` JSON/CSV files (or `/tmp/zanzavat_data` on read-only serverless filesystems). |
 | **AI Assistant** | Groq API (`openai/gpt-oss-20b`) | NGO chatbot answering visitor questions about programs, events, volunteer registration, and donation guidelines. |
 | **Email Notification** | Flask-Mail (SMTP TLS 587) | Generates HTML email alerts for incoming contact inquiries. |
 | **Production WSGI** | Gunicorn / Vercel Serverless | High concurrency Python execution. |
@@ -58,9 +58,9 @@ flowchart TD
         Gmail[Gmail SMTP\nNotifications]
     end
 
-    subgraph Local_Storage [Local Storage Fallback]
-        JSON_Store[(public/assets/data/*.json)]
-        CSV_Store[(public/assets/data/*.csv)]
+    subgraph Local_Storage [Local Storage Fallback - outside public/]
+        JSON_Store[(data/*.json)]
+        CSV_Store[(data/*.csv)]
     end
 
     %% Client to Backend
@@ -88,13 +88,16 @@ Zanzavat-Sanstha-Web-page/
 ├── index.html                  # Home page: Hero slider, 3 key stat counters, programs preview, lazy video feed, AI chat
 ├── about.html                  # Organization history, core mission/vision cards, leadership profiles
 ├── impact.html                 # Quantitative impact stats (350+ medical, 100+ education, 15+ camps), story testimonials
-├── events.html                 # Dynamic event list and hash-routed single-event deep-dive view
+├── events.html                 # Static events grid linking to /events/*.html (with legacy hash redirects)
+├── events/                     # Dedicated static event detail HTML pages + event-template.html
 ├── join.html                   # Volunteer registration form with validation and submit handler
-├── donate.html                 # Donation tiers, transparency statement, QR code & bank transfer details
+├── donate.html                 # Online donation info & UPI QR section
+├── donate-goods.html           # In-kind goods donation query form & 3-step guide
 ├── contact.html                # Get in touch contact form + direct phone/email/location info
-├── server.py                   # Flask backend with CORS, endpoints, email templates, Supabase & local IO
+├── server.py                   # Flask backend with CORS, API endpoints, escaped email templates, Supabase & local IO
+├── data/                       # Private local fallback storage (gitignored, outside public/)
 ├── requirements.txt            # Python dependencies (Flask, Flask-Mail, python-dotenv, gunicorn, supabase, requests)
-├── vercel.json                 # Vercel serverless deployment routing config
+├── vercel.json                 # Vercel deployment config (cleanUrls, headers, caching)
 ├── progress_report.md          # THIS FILE — Primary architectural and onboarding guide
 ├── README.md                   # Public repository documentation
 ├── api/
@@ -102,20 +105,18 @@ Zanzavat-Sanstha-Web-page/
 └── public/
     ├── robots.txt              # Search crawler instructions
     ├── sitemap.xml             # XML Sitemap for SEO indexing
+    ├── llms.txt                # Concise LLM discovery summary
+    ├── llms-full.txt           # Full organization dossier for AI engines
     └── assets/
         ├── css/
-        │   └── style.css       # Complete modular design system (~2400 lines)
+        │   └── style.css       # Complete modular design system (~2590 lines)
         ├── js/
-        │   ├── main.js         # Core application class (Mobile menu, sticky nav, stat counters, lazy video, AI chat)
-        │   ├── events.js       # Dynamic hash-based events client router & renderer
-        │   └── gallery.js      # Lightbox modal, masonry filter controller, horizontal spotlight slider
+        │   ├── main.js         # Core application class (Mobile menu, sticky nav, stat counters, lazy video, forms, AI chat)
+        │   ├── events.js       # Legacy hash-based events client router
+        │   └── gallery.js      # Lightbox modal (used by events/*.html), masonry filter controller, spotlight slider
         ├── data/
-        │   ├── events.json     # Curated database of past and upcoming NGO events & drives
-        │   ├── registrations.json # Local fallback JSON storage for volunteers
-        │   ├── registrations.csv  # Local fallback CSV storage for volunteers
-        │   ├── contacts.json   # Local fallback JSON storage for inquiries
-        │   └── contacts.csv    # Local fallback CSV storage for inquiries
-        └── images/             # Fully compressed & optimized WebP assets (<8MB total)
+        │   └── events.json     # Public events JSON reference
+        └── images/             # Fully compressed & optimized WebP assets + logo PNG + gallery videos/posters
             ├── hero/           # hero-1.webp, hero-2.webp, hero-3.webp
             ├── about/          # about-banner.webp, about-main.webp
             ├── impact/         # impact-banner.webp, story-1.webp, story-2.webp
@@ -190,13 +191,17 @@ Submits a general inquiry or partnership request.
 }
 ```
 
-### 5.3 POST `/api/chat`
-Proxies user conversational prompts to the Groq LLM with a specialized NGO system prompt.
+### 5.3 POST `/api/donate-goods`
+Submits an in-kind goods donation query (saved to Supabase `goods_donations` or local `data/goods_donations.{json,csv}`). Sends admin alert + donor confirmation emails (synchronously on Vercel serverless, asynchronously in a background thread locally).
+
+### 5.4 POST `/api/chat`
+Proxies user conversational prompts (and up to 8 turns of `history`) to the Groq LLM with a specialized NGO system prompt.
 
 - **Request Body**:
 ```json
 {
-  "message": "What programs do you offer for children?"
+  "message": "What programs do you offer for children?",
+  "history": []
 }
 ```
 - **Success Response (200 OK)**:
@@ -210,9 +215,9 @@ Proxies user conversational prompts to the Groq LLM with a specialized NGO syste
   - `503 Service Unavailable`: `GROQ_API_KEY` is not configured on the server.
   - `504 Gateway Timeout`: Groq API took longer than 60 seconds.
 
-### 5.4 GET `/<path:filename>`
+### 5.5 GET `/<path:filename>`
 Serves client static assets.
-- **Security Constraint**: Rejects requests attempting to access `.env`, `server.py`, `requirements.txt`, `.gitignore`, `database.db`, or any file/directory starting with `.` (returns `403 Forbidden`).
+- **Security Constraint**: Rejects requests targeting dotfiles, protected prefixes (`api/`, `data/`, `__pycache__/`, `node_modules/`), protected filenames (`server.py`, `package.json`, `vercel.json`, `README.md`, `progress_report.md`, `.env`, etc.), private data filenames (`contacts.*`, `registrations.*`, `goods_donations.*`), or sensitive extensions (`.py`, `.pyc`, `.db`, `.md`, `.csv`, `.json`, etc.) with `403 Forbidden`. Public `events.json` is served separately via `/assets/data/events.json`.
 
 ---
 

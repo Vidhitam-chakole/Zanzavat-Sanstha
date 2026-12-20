@@ -16,6 +16,27 @@
       this.initAIChat();
     }
 
+    getApiBase() {
+      if (window.location.protocol === 'file:' || !window.location.hostname) {
+        return 'http://127.0.0.1:5000';
+      }
+      if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        if (window.location.port && window.location.port !== '5000') {
+          return 'http://127.0.0.1:5000';
+        }
+      }
+      return '';
+    }
+
+    escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     /**
      * 1. Header Scroll Shadow
      */
@@ -31,7 +52,7 @@
         }
       };
 
-      window.addEventListener('scroll', checkScroll);
+      window.addEventListener('scroll', checkScroll, { passive: true });
       checkScroll();
     }
 
@@ -44,9 +65,12 @@
 
       if (!hamburger || !navMenu) return;
 
+      hamburger.setAttribute('aria-expanded', 'false');
+
       hamburger.addEventListener('click', () => {
-        hamburger.classList.toggle('is-active');
-        navMenu.classList.toggle('is-active');
+        const isActive = hamburger.classList.toggle('is-active');
+        navMenu.classList.toggle('is-active', isActive);
+        hamburger.setAttribute('aria-expanded', String(isActive));
       });
 
       const navLinks = document.querySelectorAll('.nav-link');
@@ -54,6 +78,7 @@
         link.addEventListener('click', () => {
           hamburger.classList.remove('is-active');
           navMenu.classList.remove('is-active');
+          hamburger.setAttribute('aria-expanded', 'false');
         });
       });
     }
@@ -156,12 +181,14 @@
         video.setAttribute('playsinline', '');
         video.setAttribute('webkit-playsinline', '');
         video.setAttribute('muted', '');
-
-        // Fallback for data-src if src is missing
-        if (!video.src && video.dataset.src) {
-          video.src = video.dataset.src;
-        }
       });
+
+      const ensureVideoLoaded = (video) => {
+        if (!video.getAttribute('src') && video.dataset.src) {
+          video.src = video.dataset.src;
+          video.load();
+        }
+      };
 
       // Interactive Click / Tap handling on video cards
       cards.forEach(card => {
@@ -182,6 +209,7 @@
 
         card.addEventListener('click', () => {
           if (video.paused) {
+            ensureVideoLoaded(video);
             video.muted = true;
             video.play().catch(err => {
               console.warn('Video playback prevented:', err);
@@ -201,6 +229,7 @@
             if (!video) return;
 
             if (entry.isIntersecting) {
+              ensureVideoLoaded(video);
               video.muted = true;
               const playPromise = video.play();
               if (playPromise !== undefined) {
@@ -214,13 +243,15 @@
               }
             }
           });
-        }, { threshold: 0.2, rootMargin: '50px 0px' });
+        }, { threshold: 0.2, rootMargin: '150px 0px' });
 
         if (cards.length > 0) {
           cards.forEach(c => videoObserver.observe(c));
         } else {
           videos.forEach(v => videoObserver.observe(v));
         }
+      } else {
+        videos.forEach(ensureVideoLoaded);
       }
     }
 
@@ -347,19 +378,6 @@
      */
     initFormSubmissions() {
       const forms = document.querySelectorAll('.vol-form, .contact-form, .goods-form');
-      const getApiBase = () => {
-        // If opened via file: protocol or no hostname
-        if (window.location.protocol === 'file:' || !window.location.hostname) {
-          return 'http://127.0.0.1:5000';
-        }
-        // If loaded from Live Server (e.g. port 5500, 3000, 5173, etc.) and backend runs on 5000
-        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-          if (window.location.port && window.location.port !== '5000') {
-            return 'http://127.0.0.1:5000';
-          }
-        }
-        return '';
-      };
 
       forms.forEach(form => {
         form.addEventListener('submit', async (e) => {
@@ -375,7 +393,7 @@
           let endpoint = '/api/contact';
           if (isVolunteerForm) endpoint = '/api/register';
           if (isGoodsForm) endpoint = '/api/donate-goods';
-          const apiUrl = `${getApiBase()}${endpoint}`;
+          const apiUrl = `${this.getApiBase()}${endpoint}`;
 
           const originalText = submitBtn.textContent;
           submitBtn.disabled = true;
@@ -465,6 +483,10 @@
                 if (existingSuccess) existingSuccess.remove();
 
                 const deliveryText = 'Drop-off at Nagpur Center';
+                const safeName = this.escapeHtml(payload.name);
+                const safeEmail = this.escapeHtml(payload.email);
+                const safeCategory = this.escapeHtml(payload.category);
+                const safePhone = this.escapeHtml(payload.phone);
 
                 const successCard = document.createElement('div');
                 successCard.className = 'goods-success-card';
@@ -478,7 +500,7 @@
                     </div>
                     <div>
                       <h3 style="margin: 0; color: #1b5e20; font-size: 1.25rem;">Donation Query Received Successfully!</h3>
-                      <p style="margin: 4px 0 0; color: #2e7d32; font-size: 0.95rem;">Thank you, <strong>${payload.name}</strong>! Your generosity directly supports rural students & families in Nagpur.</p>
+                      <p style="margin: 4px 0 0; color: #2e7d32; font-size: 0.95rem;">Thank you, <strong>${safeName}</strong>! Your generosity directly supports rural students & families in Nagpur.</p>
                     </div>
                   </div>
                   
@@ -491,12 +513,12 @@
                       <span>Confirmation Email Dispatched</span>
                     </p>
                     <div style="font-size: 0.9rem; color: #444; margin-bottom: 8px;">
-                      An acknowledgment copy has been emailed to <span style="font-weight: 700; color: #2e7d32;">${payload.email}</span>.
+                      An acknowledgment copy has been emailed to <span style="font-weight: 700; color: #2e7d32;">${safeEmail}</span>.
                     </div>
                     <div style="border-top: 1px dashed #c8e6c9; padding-top: 8px; margin-top: 8px; font-size: 0.88rem; color: #555;">
-                      <div><strong>Item Category:</strong> ${payload.category}</div>
+                      <div><strong>Item Category:</strong> ${safeCategory}</div>
                       <div><strong>Delivery Preference:</strong> ${deliveryText}</div>
-                      <div><strong>Contact Phone:</strong> ${payload.phone}</div>
+                      <div><strong>Contact Phone:</strong> ${safePhone}</div>
                     </div>
                   </div>
 
@@ -573,17 +595,7 @@
 
       if (!launcher || !panel || !closeButton || !form || !input || !messages) return;
 
-      const getApiBase = () => {
-        if (window.location.protocol === 'file:' || !window.location.hostname) {
-          return 'http://127.0.0.1:5000';
-        }
-        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-          if (window.location.port && window.location.port !== '5000') {
-            return 'http://127.0.0.1:5000';
-          }
-        }
-        return '';
-      };
+      const history = [];
 
       const togglePanel = (isOpen) => {
         panel.classList.toggle('is-open', isOpen);
@@ -609,7 +621,14 @@
         togglePanel(!isOpen);
       });
       closeButton.addEventListener('click', () => togglePanel(false));
-      
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && panel.classList.contains('is-open')) {
+          togglePanel(false);
+          launcher.focus();
+        }
+      });
+
       input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter' && !event.shiftKey) {
           event.preventDefault();
@@ -631,16 +650,18 @@
         const loadingMessage = addMessage('Thinking...', 'assistant');
 
         try {
-          const chatUrl = `${getApiBase()}/api/chat`;
+          const chatUrl = `${this.getApiBase()}/api/chat`;
           const response = await fetch(chatUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message })
+            body: JSON.stringify({ message, history: history.slice(-8) })
           });
           const result = await response.json().catch(() => ({}));
           
           if (response.ok && result.status === 'success' && result.reply) {
             loadingMessage.textContent = result.reply;
+            history.push({ role: 'user', content: message });
+            history.push({ role: 'assistant', content: result.reply });
           } else {
             loadingMessage.textContent = result.message || 'The assistant is temporarily unavailable. Please try again shortly.';
           }

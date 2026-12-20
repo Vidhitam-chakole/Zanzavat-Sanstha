@@ -18,10 +18,11 @@ venv/
 env/
 ENV/
 
-# Database
+# Database & local private fallback data
 database.db
 *.sqlite3
 *.db
+data/
 
 # Logs
 *.log

@@ -92,12 +92,28 @@ class GalleryController {
 
     // Make openLightbox available globally so other scripts (e.g. events.js) can call it
     window.openLightbox = (imgSrc, caption = '') => {
+      if (this.lightboxImages.length === 0) {
+        const eventItems = document.querySelectorAll('.event-detail-gallery-item img');
+        eventItems.forEach(img => {
+          this.lightboxImages.push({
+            src: img.src,
+            caption: img.alt || ''
+          });
+        });
+      }
       lightboxImg.src = imgSrc;
       captionText.textContent = caption;
       modal.classList.add('is-active');
-      
+
       // Find index of clicked image in the current visible pool
-      this.currentLightboxIndex = this.lightboxImages.findIndex(img => img.src === imgSrc);
+      const clickedUrl = new URL(imgSrc, window.location.href).href;
+      this.currentLightboxIndex = Math.max(
+        0,
+        this.lightboxImages.findIndex(img => img.src === clickedUrl)
+      );
+      const showNav = this.lightboxImages.length > 1 ? '' : 'none';
+      prevBtn.style.display = showNav;
+      nextBtn.style.display = showNav;
     };
 
     const closeLightbox = () => {
@@ -110,9 +126,10 @@ class GalleryController {
     });
 
     const showImage = (index) => {
+      if (this.lightboxImages.length === 0) return;
       if (index < 0) index = this.lightboxImages.length - 1;
       if (index >= this.lightboxImages.length) index = 0;
-      
+
       this.currentLightboxIndex = index;
       const nextImg = this.lightboxImages[this.currentLightboxIndex];
       lightboxImg.src = nextImg.src;

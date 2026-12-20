@@ -1,6 +1,8 @@
 import csv
+import html
 import json
 import os
+import re
 import tempfile
 import threading
 import traceback
@@ -14,6 +16,7 @@ import requests
 app = Flask(__name__, static_folder=None)
 
 load_dotenv()
+load_dotenv(".env.local", override=True)
 app.config["MAIL_SERVER"] = "smtp.gmail.com"
 app.config["MAIL_PORT"] = 587
 app.config["MAIL_USE_TLS"] = True
@@ -29,12 +32,34 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 SUPABASE_ENABLED = bool(SUPABASE_URL and SUPABASE_KEY)
 supabase = None
 
-PROTECTED_FILES = {".env", "server.py", "requirements.txt", ".gitignore", "database.db", "vercel.json"}
+PROTECTED_FILES = {
+  ".env", "server.py", "requirements.txt", ".gitignore",
+  "database.db", "vercel.json", "package.json", "package-lock.json",
+  "README.md", "progress_report.md",
+}
+PROTECTED_PREFIXES = {"api", "data", "__pycache__", "node_modules"}
+PROTECTED_EXTS = {".py", ".pyc", ".pyo", ".env", ".db", ".sqlite3", ".md", ".log", ".csv", ".json"}
+PRIVATE_ASSET_FILES = {
+  "contacts.json", "contacts.csv",
+  "registrations.json", "registrations.csv",
+  "goods_donations.json", "goods_donations.csv",
+}
+IS_SERVERLESS = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+
+
+def _esc(value):
+  """Escapes user-supplied values for safe insertion into HTML emails."""
+  return html.escape(str(value or ""), quote=True)
+
+
+def _clean_header(value):
+  """Removes CR/LF characters from email headers to prevent header injection."""
+  return re.sub(r"[\r\n]+", " ", str(value or "")).strip()
 
 
 def get_data_dir():
-  """Returns a writable directory for local data fallback storage."""
-  default_dir = os.path.join(os.path.dirname(__file__), "public", "assets", "data")
+  """Returns a writable directory outside public/ for local fallback storage."""
+  default_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
   try:
     os.makedirs(default_dir, exist_ok=True)
     test_file = os.path.join(default_dir, ".write_test")
@@ -134,7 +159,7 @@ def save_local_json(filepath, record):
 def save_local_csv(filepath, record, fieldnames):
   """Saves a record to a local CSV file."""
   try:
-    write_header = not os.path.exists(filepath)
+    write_header = (not os.path.exists(filepath)) or os.path.getsize(filepath) == 0
     with open(filepath, "a", newline="", encoding="utf-8") as f:
       writer = csv.DictWriter(f, fieldnames=fieldnames)
       if write_header:
@@ -212,8 +237,16 @@ def send_goods_donation_admin_email(name, email, phone, category, items, deliver
 
   delivery_label = "Drop-off at Nagpur Operations Center"
 
+  safe_name = _esc(name)
+  safe_email = _esc(email)
+  safe_phone = _esc(phone)
+  safe_category = _esc(category)
+  safe_items = _esc(items)
+  safe_address = _esc(address) if address else "N/A"
+  safe_message = _esc(message) if message else "No additional notes provided."
+
   msg = Message(
-    subject=f"New Goods Donation Query: {category} from {name}",
+    subject=_clean_header(f"New Goods Donation Query: {category} from {name}"),
     sender=app.config["MAIL_USERNAME"],
     recipients=admin_recipients
   )
@@ -241,23 +274,23 @@ style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15
 <table width="100%" cellpadding="10" style="border-collapse:collapse;margin:20px 0;">
 <tr style="background:#f9f9f9;border-bottom:1px solid #eee;">
 <td width="32%"><b>Donor Name</b></td>
-<td>{name}</td>
+<td>{safe_name}</td>
 </tr>
 <tr style="border-bottom:1px solid #eee;">
 <td><b>Email</b></td>
-<td><a href="mailto:{email}" style="color:#C82333;font-weight:600;">{email}</a></td>
+<td><a href="mailto:{safe_email}" style="color:#C82333;font-weight:600;">{safe_email}</a></td>
 </tr>
 <tr style="background:#f9f9f9;border-bottom:1px solid #eee;">
 <td><b>Phone</b></td>
-<td><a href="tel:{phone}" style="color:#C82333;font-weight:600;">{phone}</a></td>
+<td><a href="tel:{safe_phone}" style="color:#C82333;font-weight:600;">{safe_phone}</a></td>
 </tr>
 <tr style="border-bottom:1px solid #eee;">
 <td><b>Category</b></td>
-<td><b style="color:#222;">{category}</b></td>
+<td><b style="color:#222;">{safe_category}</b></td>
 </tr>
 <tr style="background:#f9f9f9;border-bottom:1px solid #eee;">
 <td><b>Items & Details</b></td>
-<td style="white-space:pre-wrap;">{items}</td>
+<td style="white-space:pre-wrap;">{safe_items}</td>
 </tr>
 <tr style="border-bottom:1px solid #eee;">
 <td><b>Delivery Preference</b></td>
@@ -265,13 +298,13 @@ style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15
 </tr>
 <tr style="background:#f9f9f9;border-bottom:1px solid #eee;">
 <td><b>Address / Area</b></td>
-<td>{address or 'N/A'}</td>
+<td>{safe_address}</td>
 </tr>
 </table>
 
 <h3 style="margin-top:25px;color:#C82333;">Donor Notes / Message</h3>
 <div style="background:#fafafa;padding:16px;border-left:5px solid #C82333;line-height:1.7;color:#333;white-space:pre-wrap;">
-{message or 'No additional notes provided.'}
+{safe_message}
 </div>
 
 <hr style="margin:30px 0;border:0;border-top:1px solid #eee;">
@@ -300,15 +333,21 @@ def send_goods_donation_user_email(name, email, phone, category, items, delivery
 
   delivery_label = "Drop-off at Nagpur Operations Center"
 
+  safe_name = _esc(name)
+  safe_phone = _esc(phone)
+  safe_category = _esc(category)
+  safe_items = _esc(items)
+  safe_address = _esc(address)
+
   msg = Message(
-    subject=f"Thank You for Your Donation Query | Zanzavat Sanstha Nagpur",
+    subject="Thank You for Your Donation Query | Zanzavat Sanstha Nagpur",
     sender=app.config["MAIL_USERNAME"],
     recipients=[email]
   )
 
   address_row = f"""<tr style="background:#f9f9f9;border-bottom:1px solid #eee;">
 <td><b>Address / Area:</b></td>
-<td>{address}</td>
+<td>{safe_address}</td>
 </tr>""" if address else ""
 
   msg.html = f"""
@@ -328,9 +367,9 @@ style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15
 
 <tr>
 <td style="padding:30px;">
-<h2 style="color:#C82333;margin-top:0;">Namaste {name}, thank you!</h2>
+<h2 style="color:#C82333;margin-top:0;">Namaste {safe_name}, thank you!</h2>
 <p style="color:#444;font-size:15px;line-height:1.6;">
-We have received your donation query offering <b>{category}</b> to support our community drives in Nagpur. Your compassion and generosity help bring real hope (आशा) to underprivileged children, rural students, and families in need.
+We have received your donation query offering <b>{safe_category}</b> to support our community drives in Nagpur. Your compassion and generosity help bring real hope (आशा) to underprivileged children, rural students, and families in need.
 </p>
 
 <div style="background:#FFF9F9;border:1px solid #FFCDD2;border-radius:8px;padding:20px;margin:22px 0;">
@@ -338,11 +377,11 @@ We have received your donation query offering <b>{category}</b> to support our c
 <table width="100%" cellpadding="8" style="border-collapse:collapse;font-size:14px;">
 <tr style="border-bottom:1px solid #eee;">
 <td width="35%"><b>Item Category:</b></td>
-<td><b>{category}</b></td>
+<td><b>{safe_category}</b></td>
 </tr>
 <tr style="background:#f9f9f9;border-bottom:1px solid #eee;">
 <td><b>Items & Details:</b></td>
-<td style="white-space:pre-wrap;">{items}</td>
+<td style="white-space:pre-wrap;">{safe_items}</td>
 </tr>
 <tr style="border-bottom:1px solid #eee;">
 <td><b>Delivery Method:</b></td>
@@ -354,7 +393,7 @@ We have received your donation query offering <b>{category}</b> to support our c
 
 <h3 style="color:#222;font-size:16px;margin-bottom:8px;">What Happens Next?</h3>
 <p style="color:#555;font-size:14px;line-height:1.6;">
-Our volunteer coordination team in Nagpur will review your query and connect with you at <b>{phone}</b> or this email within 24 to 48 hours to coordinate and schedule your drop-off.
+Our volunteer coordination team in Nagpur will review your query and connect with you at <b>{safe_phone}</b> or this email within 24 to 48 hours to coordinate and schedule your drop-off.
 </p>
 
 <div style="background:#f7f7f7;border-left:4px solid #C82333;padding:16px;margin:22px 0;font-size:13px;color:#555;line-height:1.6;">
@@ -385,8 +424,14 @@ def send_contact_email(name, email, phone, subject, message):
     print("[INFO] Mail credentials not set; skipping contact notification email.")
     return
 
+  safe_name = _esc(name)
+  safe_email = _esc(email)
+  safe_phone = _esc(phone)
+  safe_subject = _esc(subject)
+  safe_message = _esc(message)
+
   msg = Message(
-    subject=f"New Contact Form - {subject}",
+    subject=_clean_header(f"New Contact Form - {subject}"),
     sender=app.config["MAIL_USERNAME"],
     recipients=["zanzavatsanstha@gmail.com"]
   )
@@ -413,25 +458,25 @@ style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15
 <table width="100%" cellpadding="10" style="border-collapse:collapse;">
 <tr style="background:#f7f7f7;">
 <td><b>Name</b></td>
-<td>{name}</td>
+<td>{safe_name}</td>
 </tr>
 <tr>
 <td><b>Email</b></td>
-<td>{email}</td>
+<td>{safe_email}</td>
 </tr>
 <tr style="background:#f7f7f7;">
 <td><b>Phone</b></td>
-<td>{phone}</td>
+<td>{safe_phone}</td>
 </tr>
 <tr>
 <td><b>Subject</b></td>
-<td>{subject}</td>
+<td>{safe_subject}</td>
 </tr>
 </table>
 
 <h3 style="margin-top:30px;color:#B71C1C;">Message</h3>
-<div style="background:#fafafa;padding:18px;border-left:5px solid #B71C1C;line-height:1.7;">
-{message}
+<div style="background:#fafafa;padding:18px;border-left:5px solid #B71C1C;line-height:1.7;white-space:pre-wrap;">
+{safe_message}
 </div>
 
 <hr style="margin:30px 0;">
@@ -458,7 +503,7 @@ def send_registration_email(name, email, phone, interest, message):
     return
 
   msg = Message(
-    subject=f"New Volunteer Registration - {name}",
+    subject=_clean_header(f"New Volunteer Registration - {name}"),
     sender=app.config["MAIL_USERNAME"],
     recipients=["chakolevidhitam@gmail.com"]
   )
@@ -482,15 +527,6 @@ Motivation:
 {message}
 """
   mail.send(msg)
-
-
-@app.after_request
-def add_cors_headers(response):
-  """Appends CORS headers for seamless frontend-backend communication."""
-  response.headers["Access-Control-Allow-Origin"] = "*"
-  response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS, PUT, DELETE"
-  response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
-  return response
 
 
 @app.route('/')
@@ -563,7 +599,11 @@ def serve_programs():
 
 @app.route('/assets/<path:filename>')
 def serve_assets(filename):
-  """Serves browser-facing assets from the public assets directory."""
+  """Serves browser-facing assets from the public assets directory, blocking private data files."""
+  parts = [p for p in filename.replace('\\', '/').split('/') if p]
+  basename = os.path.basename(filename)
+  if any(p.startswith('.') for p in parts) or basename in PRIVATE_ASSET_FILES:
+    return jsonify({"error": "Access denied"}), 403
   return send_from_directory(os.path.join('public', 'assets'), filename)
 
 
@@ -706,13 +746,17 @@ def donate_goods():
 
     insert_goods_donation(record)
 
-    # Dispatch email sending in a background thread for zero-latency instant response on the webpage
-    email_thread = threading.Thread(
-      target=send_goods_donation_emails_async,
-      args=(app, name, email, phone, category, items, delivery_method, address, message),
-      daemon=True
-    )
-    email_thread.start()
+    if IS_SERVERLESS:
+      # Send synchronously in serverless environments so emails complete before the function freezes
+      send_goods_donation_emails_async(app, name, email, phone, category, items, delivery_method, address, message)
+    else:
+      # Dispatch email sending in a background thread for fast local response
+      email_thread = threading.Thread(
+        target=send_goods_donation_emails_async,
+        args=(app, name, email, phone, category, items, delivery_method, address, message),
+        daemon=True
+      )
+      email_thread.start()
 
     return jsonify({
       "status": "success",
@@ -738,12 +782,23 @@ Key Organization Details:
   - Phone: +91 93225 52882
   - Email: zanzavatsanstha@gmail.com
   - Instagram: @zanzavat_sanstha
-- Getting Involved: Visitors can donate online via the Donate page, register as volunteers via the Join Us page, or get in touch via the Contact Us form.
+- Getting Involved: Visitors can donate funds online via the Donate page (/donate), donate physical goods such as clothes, books, stationery, or dry rations via the Donate Goods page (/donate-goods, drop-off in Nagpur), register as volunteers via the Join Us page (/join), or get in touch via the Contact Us form (/contact).
 
 Guidelines:
 - Always be polite, encouraging, empathetic, and concise.
 - Answer directly and accurately based on the organization's mission.
 - Reply in the language used by the user (English, Hindi, Marathi, etc.)."""
+
+
+PLACEHOLDER_GROQ_KEYS = {"", "gsk_your_groq_api_key_here", "your_groq_key", "your-groq-api-key"}
+
+
+def _get_valid_groq_key():
+  """Returns the configured Groq API key if present and not a template placeholder."""
+  key = (os.getenv("GROQ_API_KEY") or "").strip()
+  if not key or key in PLACEHOLDER_GROQ_KEYS:
+    return None
+  return key
 
 
 @app.route('/api/chat', methods=['POST', 'OPTIONS'])
@@ -752,15 +807,32 @@ def ai_chat():
   if request.method == 'OPTIONS':
     return jsonify({"status": "ok"}), 200
 
-  message = (request.json or {}).get('message', '').strip()
-  ai_url = os.getenv('GROQ_API_URL', 'https://api.groq.com/openai/v1/chat/completions')
-  ai_key = os.getenv("GROQ_API_KEY")
-  model_name = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+  data = request.get_json(silent=True) or {}
+  message = str(data.get('message', '')).strip()
+  raw_history = data.get('history')
+  ai_url = os.getenv('GROQ_API_URL', 'https://api.groq.com/openai/v1/chat/completions').strip()
+  ai_key = _get_valid_groq_key()
+  model_name = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip()
 
   if not message:
     return jsonify({"status": "error", "message": "Please enter a message."}), 400
+
   if not ai_key:
-    return jsonify({"status": "error", "message": "AI assistant is not configured yet."}), 503
+    return jsonify({
+      "status": "error",
+      "message": "GROQ_API_KEY is not configured. Add GROQ_API_KEY to your .env file (or deployment environment variables) and restart the server."
+    }), 503
+
+  messages_payload = [{"role": "system", "content": AI_SYSTEM_PROMPT}]
+  if isinstance(raw_history, list):
+    for item in raw_history[-8:]:
+      if isinstance(item, dict):
+        role = item.get("role")
+        content = str(item.get("content", "")).strip()
+        if role in ("user", "assistant") and content:
+          messages_payload.append({"role": role, "content": content[:1500]})
+  if not messages_payload or messages_payload[-1].get("role") != "user" or messages_payload[-1].get("content") != message:
+    messages_payload.append({"role": "user", "content": message})
 
   try:
     headers = {
@@ -770,41 +842,29 @@ def ai_chat():
 
     payload = {
       "model": model_name,
-      "messages": [
-        {"role": "system", "content": AI_SYSTEM_PROMPT},
-        {"role": "user", "content": message}
-      ],
+      "messages": messages_payload,
       "temperature": 0.7,
-      "max_tokens": 600
+      "max_completion_tokens": 1024
     }
 
     response = requests.post(
-      "https://api.groq.com/openai/v1/chat/completions",
-      headers={
-          "Authorization": f"Bearer {os.getenv('GROQ_API_KEY')}",
-          "Content-Type": "application/json"
-      },
-      json={
-          "model": "openai/gpt-oss-20b",
-          "messages": [
-              {"role": "system", "content": AI_SYSTEM_PROMPT},
-              {"role": "user", "content": message}
-          ],
-          "temperature": 0.7,
-          "max_tokens": 600
-      },
+      ai_url,
+      headers=headers,
+      json=payload,
       timeout=60
-  )
+    )
 
     if not response.ok:
       print(f"[WARNING] Groq API returned status {response.status_code}: {response.text}")
-      return jsonify({"status": "error", "message": "The assistant is temporarily busy. Please try again shortly."}), 502
+      if response.status_code in (401, 403):
+        return jsonify({"status": "error", "message": "Groq API authentication failed. Please verify GROQ_API_KEY in your .env file."}), 502
+      return jsonify({"status": "error", "message": f"The assistant is temporarily busy (Groq API {response.status_code}). Please try again shortly."}), 502
 
     result = response.json()
     reply = ""
     choices = result.get("choices")
     if choices and isinstance(choices, list) and len(choices) > 0:
-      reply = choices[0].get("message", {}).get("content", "").strip()
+      reply = (choices[0].get("message", {}).get("content") or "").strip()
 
     if not reply:
       reply = result.get("reply") or result.get("response") or ""
@@ -817,7 +877,7 @@ def ai_chat():
     return jsonify({"status": "error", "message": "AI request timed out. Please try again."}), 504
   except requests.RequestException as error:
     print(f"[WARNING] AI request failed: {error}")
-    return jsonify({"status": "error", "message": "The assistant is unavailable right now."}), 502
+    return jsonify({"status": "error", "message": "Unable to reach the Groq API right now. Please try again shortly."}), 502
   except Exception as err:
     print(f"[ERROR] Unexpected AI chat error: {err}")
     return jsonify({"status": "error", "message": "An unexpected error occurred. Please try again later."}), 500
@@ -825,9 +885,20 @@ def ai_chat():
 
 @app.route('/<path:filename>')
 def serve_static(filename):
-  """Serves static files and resource directories, blocking access to sensitive config files."""
-  basename = os.path.basename(filename)
-  if filename.startswith('.') or basename in PROTECTED_FILES:
+  """Serves static files and resource directories, blocking access to sensitive config, source, and data files."""
+  normalized = filename.replace('\\', '/')
+  parts = [p for p in normalized.split('/') if p]
+  if not parts:
+    return send_from_directory('.', 'index.html')
+  basename = parts[-1]
+  ext = os.path.splitext(basename)[1].lower()
+  if (
+    any(p.startswith('.') for p in parts)
+    or parts[0] in PROTECTED_PREFIXES
+    or basename in PROTECTED_FILES
+    or basename in PRIVATE_ASSET_FILES
+    or ext in PROTECTED_EXTS
+  ):
     return jsonify({"error": "Access denied"}), 403
   return send_from_directory('.', filename)
 
@@ -839,7 +910,10 @@ def add_cache_headers(response):
   response.headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS, PUT, DELETE'
   response.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Requested-With'
 
-  if request.path.startswith('/assets/'):
+  is_local = app.debug or request.host.startswith(('127.0.0.1', 'localhost'))
+  if is_local and request.path.startswith('/assets/'):
+    response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+  elif request.path.startswith('/assets/'):
     response.headers['Cache-Control'] = 'public, max-age=86400, stale-while-revalidate=3600'
   elif any(request.path.endswith(ext) for ext in ('.html', '.json')) or request.path in ('/', '/about', '/impact', '/events', '/join', '/donate', '/donate-goods', '/donate-goods.html', '/contact'):
     response.headers['Cache-Control'] = 'public, max-age=300, stale-while-revalidate=60'

@@ -1,6 +1,6 @@
-﻿# Zanzavat Bahuudeshiya Shaikshanik Sanstha — Website
+# Zanzavat Bahuudeshiya Shaikshanik Sanstha — Website
 
-A registered non-governmental organization dedicated to child welfare, health services, and rural development in Nagpur, Maharashtra, India.
+A non-governmental organization dedicated to child welfare, health services, and rural development in Nagpur, Maharashtra, India.
 
 **Live locally:** `python server.py` → http://127.0.0.1:5000
 

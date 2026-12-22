@@ -46,20 +46,42 @@
         </image:image>
     </url>
 
-    <!-- Events & Campaigns Page -->
+    <!-- All Events & Sector Event List Pages -->
     <url>
         <loc>https://www.zanzavatsanstha.in/events</loc>
-        <lastmod>2026-10-13</lastmod>
+        <lastmod>2026-12-22</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.9</priority>
+    </url>
+    <url>
+        <loc>https://www.zanzavatsanstha.in/events-education</loc>
+        <lastmod>2026-12-21</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
-        <image:image>
-            <image:loc>https://www.zanzavatsanstha.in/assets/images/education-support/edu-card.webp</image:loc>
-            <image:title>Annual School Kit Distribution Drive</image:title>
-        </image:image>
-        <image:image>
-            <image:loc>https://www.zanzavatsanstha.in/assets/images/medical-camps/med-card.webp</image:loc>
-            <image:title>Winter Medical Checkup Camp Nagpur</image:title>
-        </image:image>
+    </url>
+    <url>
+        <loc>https://www.zanzavatsanstha.in/events-healthcare</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.zanzavatsanstha.in/events-environment</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.zanzavatsanstha.in/events-fundraising</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
+    </url>
+    <url>
+        <loc>https://www.zanzavatsanstha.in/events-other</loc>
+        <lastmod>2026-12-21</lastmod>
+        <changefreq>weekly</changefreq>
+        <priority>0.8</priority>
     </url>
 
     <!-- Individual Event Pages -->

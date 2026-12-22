@@ -47,7 +47,7 @@
   href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Yatra+One&display=swap">
 
  <!-- CSS Link -->
- <link rel="stylesheet" href="/assets/css/style.css?v=3">
+ <link rel="stylesheet" href="/assets/css/style.css?v=5">
 
  <!-- Structured Data: JSON-LD for AboutPage (AEO / GEO) -->
  <script type="application/ld+json">
@@ -104,7 +104,6 @@
     <a href="index.html" class="nav-link">Home</a>
     <a href="about.html" class="nav-link active">About Us</a>
     <a href="impact.html" class="nav-link">Our Impact</a>
-    <a href="events.html" class="nav-link">Events</a>
     <a href="join.html" class="nav-link">Join Us</a>
     <a href="donate.html" class="nav-link">Donate</a>
     <a href="contact.html" class="nav-link">Contact</a>
@@ -214,8 +213,8 @@
   </div>
  </section>
 
- <!-- The Story of Us / Roadmap Timeline Section -->
- <section class="story-roadmap-section reveal" style="background-color: var(--color-bg-alt); padding: 90px 0; overflow: hidden;">
+ <!-- The Story of Us / Interactive Year-Based Roadmap Section -->
+ <section class="story-roadmap-section reveal" style="background-color: var(--color-bg-alt); padding: 80px 0; overflow-x: clip; border-top: 1px solid var(--border-color);">
   <style>
    .story-roadmap-section {
     position: relative;
@@ -260,59 +259,106 @@
    }
    .story-subtitle {
     max-width: 680px;
-    margin: 0 auto 50px auto;
+    margin: 0 auto 36px auto;
     color: var(--color-text-muted);
-    font-size: 1.05rem;
+    font-size: 1.02rem;
    }
 
-   /* Road Milestone Blocks */
-   .roadmap-year-block {
-    margin-bottom: 50px;
+   /* Horizontal Milestone Selector Bar */
+   .milestone-selector {
     position: relative;
-   }
-
-   /* Milestone Pillar Stone (Inspired by Indian Highway Milestone) */
-   .milestone-pillar-wrapper {
     display: flex;
     justify-content: center;
-    margin-bottom: 35px;
-    position: relative;
-    z-index: 5;
+    align-items: center;
+    gap: 48px;
+    max-width: 760px;
+    margin: 0 auto 24px auto;
+    padding: 12px 16px;
    }
+   .milestone-selector::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 18%;
+    right: 18%;
+    height: 16px;
+    transform: translateY(-50%);
+    background: #2B2D42;
+    border-radius: 10px;
+    box-shadow: inset 0 0 6px rgba(0,0,0,0.45);
+    z-index: 1;
+   }
+   .milestone-selector::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 20%;
+    right: 20%;
+    height: 2px;
+    transform: translateY(-50%);
+    background-image: linear-gradient(to right, #FFFFFF 55%, transparent 45%);
+    background-size: 20px 2px;
+    z-index: 2;
+   }
+
+   /* Clickable Milestone Pillar Stone (Inspired by Indian Highway Milestone) */
    .milestone-pillar {
-    width: 140px;
+    position: relative;
+    z-index: 4;
+    width: 158px;
+    padding: 0;
     background: #FFFFFF;
-    border-radius: 45px 45px 12px 12px;
-    box-shadow: 0 12px 30px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.08);
+    border-radius: 46px 46px 14px 14px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.06);
     overflow: hidden;
     text-align: center;
     border: 3px solid #FFFFFF;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+    -webkit-tap-highlight-color: transparent;
    }
    .milestone-pillar:hover {
-    transform: translateY(-5px) scale(1.03);
-    box-shadow: 0 16px 36px rgba(200, 35, 51, 0.2);
+    transform: translateY(-6px) scale(1.03);
+    box-shadow: 0 18px 36px rgba(200, 35, 51, 0.2);
+   }
+   .milestone-pillar:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 4px;
+   }
+   .milestone-pillar.is-active {
+    border-color: var(--color-primary);
+    transform: translateY(-6px) scale(1.05);
+    box-shadow: 0 18px 38px rgba(200, 35, 51, 0.28);
    }
    .milestone-cap {
     background: linear-gradient(135deg, #F4B41A, #E59800);
-    padding: 16px 10px 10px;
+    padding: 15px 10px 9px;
     color: #1E1E24;
     font-weight: 800;
-    font-size: 0.8rem;
+    font-size: 0.72rem;
     letter-spacing: 1.5px;
     text-transform: uppercase;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    transition: background 0.25s ease, color 0.25s ease;
+   }
+   .milestone-pillar.is-active .milestone-cap {
+    background: linear-gradient(135deg, #C82333, #A71D2A);
+    color: #FFFFFF;
    }
    .milestone-body {
     padding: 12px 10px 14px;
     background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
    }
    .milestone-year-text {
     font-family: var(--font-sans);
-    font-size: 1.6rem;
+    font-size: 1.65rem;
     font-weight: 800;
     color: #1E1E24;
     line-height: 1;
@@ -321,17 +367,127 @@
     justify-content: center;
     gap: 4px;
    }
-   .milestone-arrow {
+   .milestone-count {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    letter-spacing: 0.3px;
+   }
+   .milestone-toggle-pill {
+    margin-top: 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
     color: var(--color-primary);
-    font-size: 1.3rem;
+    background: rgba(200, 35, 51, 0.08);
+    padding: 3px 10px;
+    border-radius: 50px;
+    transition: background 0.2s ease, color 0.2s ease;
+   }
+   .milestone-pillar.is-active .milestone-toggle-pill {
+    background: var(--color-primary);
+    color: #FFFFFF;
+   }
+   .milestone-arrow-icon {
+    display: inline-block;
+    transition: transform 0.25s ease;
+   }
+   .milestone-pillar.is-active .milestone-arrow-icon {
+    transform: rotate(180deg);
+   }
+
+   /* Expanded Road Panel */
+   .roadmap-stage {
+    max-width: 980px;
+    margin: 0 auto;
+   }
+   .roadmap-year-panel {
+    margin-top: 28px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(200, 35, 51, 0.14);
+    border-radius: var(--radius-lg);
+    padding: 28px 28px 24px 28px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.08);
+    scroll-margin-top: 96px;
+    animation: roadPopIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+   }
+   .roadmap-year-panel[hidden] {
+    display: none !important;
+   }
+   @keyframes roadPopIn {
+    from {
+     opacity: 0;
+     transform: translateY(-14px) scale(0.985);
+    }
+    to {
+     opacity: 1;
+     transform: translateY(0) scale(1);
+    }
+   }
+
+   .roadmap-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    margin-bottom: 24px;
+    border-bottom: 2px dashed rgba(35, 34, 32, 0.12);
+    flex-wrap: wrap;
+   }
+   .roadmap-panel-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+   }
+   .roadmap-panel-year-badge {
+    background: linear-gradient(135deg, #F4B41A, #E59800);
+    color: #1E1E24;
+    font-weight: 800;
+    font-size: 0.9rem;
+    padding: 5px 14px;
+    border-radius: 50px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+   }
+   .roadmap-panel-heading {
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    color: var(--color-charcoal);
+    margin: 0;
+   }
+   .roadmap-close-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #FFFFFF;
+    color: var(--color-charcoal);
+    border: 1px solid rgba(35, 34, 32, 0.18);
+    border-radius: 50px;
+    padding: 7px 15px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    transition: all 0.2s ease;
+   }
+   .roadmap-close-btn:hover {
+    background: var(--color-primary);
+    color: #FFFFFF;
+    border-color: var(--color-primary);
    }
 
    /* Road & Timeline Track */
    .roadmap-track {
     position: relative;
-    max-width: 960px;
+    max-width: 920px;
     margin: 0 auto;
-    padding: 20px 0;
+    padding: 16px 0;
    }
 
    /* Central Asphalt Road line */
@@ -342,7 +498,7 @@
     bottom: 0;
     left: 50%;
     transform: translateX(-50%);
-    width: 28px;
+    width: 26px;
     background: #2B2D42;
     border-radius: 14px;
     box-shadow: inset 0 0 8px rgba(0,0,0,0.5), 0 4px 15px rgba(0,0,0,0.08);
@@ -367,12 +523,12 @@
     display: flex;
     align-items: center;
     position: relative;
-    margin-bottom: 40px;
+    margin-bottom: 34px;
     width: 100%;
    }
 
    .road-checkpoint:last-child {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
    }
 
    .road-checkpoint.left {
@@ -394,8 +550,8 @@
     justify-content: center;
    }
    .pin-marker {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
     background: #C82333;
     border: 3px solid #FFFFFF;
     border-radius: 50% 50% 50% 0;
@@ -405,47 +561,46 @@
     justify-content: center;
     box-shadow: 0 4px 12px rgba(200, 35, 51, 0.45);
     transition: transform 0.3s ease, background 0.3s ease;
-    cursor: pointer;
    }
    .pin-marker::after {
     content: '';
-    width: 12px;
-    height: 12px;
+    width: 11px;
+    height: 11px;
     background: #FFFFFF;
     border-radius: 50%;
     transform: rotate(45deg);
    }
    .road-checkpoint:hover .pin-marker {
-    transform: rotate(-45deg) scale(1.15);
+    transform: rotate(-45deg) scale(1.12);
     background: #E05A47;
    }
 
    /* Checkpoint Card */
    .checkpoint-card {
-    width: calc(50% - 48px);
+    width: calc(50% - 46px);
     background: #FFFFFF;
-    padding: 22px 26px;
+    padding: 20px 24px;
     border-radius: var(--radius-md);
     border: 1px solid rgba(0,0,0,0.06);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.05);
     position: relative;
-    transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    transition: all 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
    }
    .road-checkpoint:hover .checkpoint-card {
-    transform: translateY(-4px);
-    box-shadow: 0 14px 32px rgba(0,0,0,0.1);
-    border-color: rgba(200, 35, 51, 0.2);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.09);
+    border-color: rgba(200, 35, 51, 0.22);
    }
 
    /* Pointer connector from card to road */
    .road-checkpoint.left .checkpoint-card::after {
     content: '';
     position: absolute;
-    right: -10px;
+    right: -9px;
     top: 50%;
     transform: translateY(-50%) rotate(45deg);
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     background: #FFFFFF;
     border-right: 1px solid rgba(0,0,0,0.06);
     border-top: 1px solid rgba(0,0,0,0.06);
@@ -453,11 +608,11 @@
    .road-checkpoint.right .checkpoint-card::after {
     content: '';
     position: absolute;
-    left: -10px;
+    left: -9px;
     top: 50%;
     transform: translateY(-50%) rotate(45deg);
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     background: #FFFFFF;
     border-left: 1px solid rgba(0,0,0,0.06);
     border-bottom: 1px solid rgba(0,0,0,0.06);
@@ -468,7 +623,7 @@
     font-size: 0.72rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1px;
+    letter-spacing: 0.8px;
     color: var(--color-primary);
     background: rgba(200, 35, 51, 0.08);
     padding: 4px 10px;
@@ -477,7 +632,7 @@
    }
    .checkpoint-title {
     font-family: var(--font-serif);
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 700;
     color: var(--color-charcoal);
     margin-bottom: 8px;
@@ -490,297 +645,564 @@
     line-height: 1.55;
    }
 
+   /* Footer Year Switch Controls inside Open Road */
+   .roadmap-panel-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 26px;
+    padding-top: 18px;
+    border-top: 2px dashed rgba(35, 34, 32, 0.12);
+    flex-wrap: wrap;
+   }
+   .roadmap-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: 50px;
+    border: 1.5px solid var(--color-primary);
+    background: #FFFFFF;
+    color: var(--color-primary);
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+   }
+   .roadmap-nav-btn:hover,
+   .roadmap-nav-btn.primary {
+    background: var(--color-primary);
+    color: #FFFFFF;
+   }
+   .roadmap-nav-btn.primary:hover {
+    background: var(--color-primary-hover);
+   }
+
+   .roadmap-panel-footer > .roadmap-nav-btn:only-child {
+    margin-left: auto;
+   }
+
    /* Decorative School Bus Motif */
    .bus-decorative-indicator {
     display: flex;
     justify-content: center;
     align-items: center;
-    margin: 25px auto;
+    margin: 0 auto 20px auto;
     position: relative;
     z-index: 3;
-   }
-   .bus-badge {
-    background: #F4B41A;
-    color: #1E1E24;
-    padding: 8px 20px;
-    border-radius: 50px;
-    font-weight: 700;
-    font-size: 0.9rem;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    box-shadow: 0 6px 18px rgba(244, 180, 26, 0.4);
-    border: 2px solid #FFFFFF;
-    animation: gentleBounce 2.5s infinite ease-in-out;
-   }
-   @keyframes gentleBounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-5px); }
    }
 
    /* Responsive Layout for Tablets and Mobile */
    @media (max-width: 768px) {
+    .story-roadmap-section {
+     padding: 56px 0 !important;
+    }
     .story-title-main {
-     font-size: 2.1rem;
+     font-size: 2rem;
+    }
+    .story-subtitle {
+     font-size: 0.94rem;
+     margin-bottom: 26px;
+    }
+    .milestone-selector {
+     gap: 14px;
+     padding: 8px 4px;
+     max-width: 100%;
+    }
+    .milestone-selector::before {
+     left: 16%;
+     right: 16%;
+     height: 12px;
+    }
+    .milestone-selector::after {
+     left: 18%;
+     right: 18%;
+    }
+    .milestone-pillar {
+     flex: 1;
+     min-width: 0;
+     width: auto;
+     max-width: 150px;
+     border-radius: 34px 34px 12px 12px;
+     border-width: 2.5px;
+    }
+    .milestone-cap {
+     padding: 12px 6px 7px;
+     font-size: 0.62rem;
+     letter-spacing: 1px;
+    }
+    .milestone-body {
+     padding: 10px 6px 12px;
+     gap: 4px;
+    }
+    .milestone-year-text {
+     font-size: 1.3rem;
+    }
+    .milestone-count {
+     font-size: 0.68rem;
+    }
+    .milestone-toggle-pill {
+     font-size: 0.6rem;
+     padding: 3px 7px;
+    }
+    .roadmap-year-panel {
+     padding: 20px 14px 18px 14px;
+     margin-top: 20px;
+    }
+    .roadmap-panel-header {
+     flex-wrap: nowrap;
+     align-items: flex-start;
+     gap: 10px;
+    }
+    .roadmap-panel-title-group {
+     gap: 6px 8px;
+     align-items: center;
+    }
+    .roadmap-panel-title-group .milestone-count {
+     display: none;
+    }
+    .roadmap-panel-heading {
+     font-size: 1.15rem;
+    }
+    .roadmap-panel-year-badge {
+     font-size: 0.76rem;
+     padding: 4px 10px;
+    }
+    .roadmap-close-btn {
+     flex-shrink: 0;
+     min-height: 36px;
+     padding: 6px 12px;
+     font-size: 0.78rem;
+     white-space: nowrap;
     }
     .roadmap-track::before {
-     left: 28px;
+     left: 18px;
+     width: 18px;
     }
     .roadmap-track::after {
-     left: 28px;
+     left: 18px;
+     width: 2px;
+     background-size: 2px 18px;
     }
     .road-checkpoint {
      justify-content: flex-start !important;
-     padding-left: 60px;
-     margin-bottom: 30px;
+     padding-left: 48px;
+     margin-bottom: 22px;
     }
     .checkpoint-pin-anchor {
-     left: 28px;
+     left: 18px;
+    }
+    .pin-marker {
+     width: 26px;
+     height: 26px;
+     border-width: 2.5px;
+    }
+    .pin-marker::after {
+     width: 8px;
+     height: 8px;
     }
     .checkpoint-card {
      width: 100%;
-     padding: 18px 20px;
+     padding: 15px 16px;
+    }
+    .checkpoint-title {
+     font-size: 1.05rem;
+    }
+    .checkpoint-desc {
+     font-size: 0.88rem;
     }
     .road-checkpoint.left .checkpoint-card::after,
     .road-checkpoint.right .checkpoint-card::after {
      left: -8px;
      right: auto;
+     width: 14px;
+     height: 14px;
      border-left: 1px solid rgba(0,0,0,0.06);
      border-bottom: 1px solid rgba(0,0,0,0.06);
      border-right: none;
      border-top: none;
+    }
+    .roadmap-panel-footer {
+     justify-content: center;
+    }
+    .roadmap-panel-footer > .roadmap-nav-btn:only-child {
+     margin-left: 0;
+    }
+    .roadmap-nav-btn {
+     flex: 1;
+     justify-content: center;
+     min-width: 120px;
+     padding: 9px 12px;
+     font-size: 0.8rem;
+    }
+   }
+
+   @media (max-width: 390px) {
+    .milestone-selector {
+     gap: 8px;
+    }
+    .milestone-pillar {
+     border-radius: 28px 28px 10px 10px;
+    }
+    .milestone-year-text {
+     font-size: 1.15rem;
+    }
+    .milestone-toggle-pill {
+     font-size: 0.56rem;
+     padding: 2px 6px;
+     letter-spacing: 0.2px;
+    }
+    .roadmap-panel-header {
+     gap: 10px;
     }
    }
   </style>
 
   <div class="container">
    <!-- Section Header -->
-   <div class="section-header" style="text-align: center; margin-bottom: 40px;">
+   <div class="section-header" style="text-align: center; margin-bottom: 28px;">
     <span class="story-banner-badge">📍 Our Journey</span>
     <h2 class="story-title-main">The <span>Story of Us</span></h2>
     <p class="story-subtitle">
-     A visual journey along the path of our major outreach initiatives, educational drives, youth programs, and community support milestones over the years.
+     Select any milestone pillar below to open that year's full road of outreach drives, educational programs, and community initiatives.
     </p>
    </div>
 
-   <!-- ==================== 2024 ROADMAP ==================== -->
-   <div class="roadmap-year-block">
-    <div class="milestone-pillar-wrapper">
-     <div class="milestone-pillar">
-      <div class="milestone-cap">Milestone</div>
-      <div class="milestone-body">
-       <div class="milestone-year-text">2024 <span class="milestone-arrow">➔</span></div>
-      </div>
+   <!-- Interactive Milestone Pillars (2024 / 2025 / 2026) -->
+   <div class="milestone-selector" role="tablist" aria-label="Journey milestones by year">
+    <button type="button" class="milestone-pillar milestone-trigger" data-year="2024" role="tab"
+     aria-selected="false" aria-expanded="false" aria-controls="roadmap-panel-2024">
+     <div class="milestone-cap">Milestone</div>
+     <div class="milestone-body">
+      <div class="milestone-year-text">2024</div>
+      <span class="milestone-count">6 Milestones</span>
+      <span class="milestone-toggle-pill"><span class="toggle-label">Open Road</span> <span class="milestone-arrow-icon" aria-hidden="true">▾</span></span>
      </div>
-    </div>
+    </button>
 
-    <div class="roadmap-track">
-     <!-- Checkpoint 1: Visit to Raman Science Centre -->
-     <div class="road-checkpoint left">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Visit to Raman Science Centre"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Education & Exposure</span>
-       <h3 class="checkpoint-title">Visit to Raman Science Centre</h3>
-       <p class="checkpoint-desc">Organized an educational exposure visit to Raman Science Centre, sparking curiosity and scientific temper among underprivileged school children.</p>
-      </div>
+    <button type="button" class="milestone-pillar milestone-trigger" data-year="2025" role="tab"
+     aria-selected="false" aria-expanded="false" aria-controls="roadmap-panel-2025">
+     <div class="milestone-cap">Milestone</div>
+     <div class="milestone-body">
+      <div class="milestone-year-text">2025</div>
+      <span class="milestone-count">5 Milestones</span>
+      <span class="milestone-toggle-pill"><span class="toggle-label">Open Road</span> <span class="milestone-arrow-icon" aria-hidden="true">▾</span></span>
      </div>
+    </button>
 
-     <!-- Checkpoint 2: Donation Drive -->
-     <div class="road-checkpoint right">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Donation Drive"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Community Support</span>
-       <h3 class="checkpoint-title">Donation Drive</h3>
-       <p class="checkpoint-desc">Conducted grassroots donation drives distributing essential daily provisions, clothing, and materials to underserved local settlements.</p>
-      </div>
+    <button type="button" class="milestone-pillar milestone-trigger" data-year="2026" role="tab"
+     aria-selected="false" aria-expanded="false" aria-controls="roadmap-panel-2026">
+     <div class="milestone-cap">Milestone</div>
+     <div class="milestone-body">
+      <div class="milestone-year-text">2026</div>
+      <span class="milestone-count">3 Milestones</span>
+      <span class="milestone-toggle-pill"><span class="toggle-label">Open Road</span> <span class="milestone-arrow-icon" aria-hidden="true">▾</span></span>
      </div>
-
-     <!-- Checkpoint 3: Independence Day Celebration -->
-     <div class="road-checkpoint left">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Independence Day Celebration"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">National Pride</span>
-       <h3 class="checkpoint-title">Independence Day Celebration</h3>
-       <p class="checkpoint-desc">Celebrated national independence with children through flag hoisting, patriotic cultural activities, educational games, and treat distribution.</p>
-      </div>
-     </div>
-
-     <!-- Checkpoint 4: Ganapati Celebration -->
-     <div class="road-checkpoint right">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Ganapati Celebration"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Cultural Harmony</span>
-       <h3 class="checkpoint-title">Ganapati Celebration</h3>
-       <p class="checkpoint-desc">Engaged youth and community members in festive Ganapati celebrations, promoting unity, creativity, and cultural bonding.</p>
-      </div>
-     </div>
-
-     <!-- Checkpoint 5: Checkmate 1.0 -->
-     <div class="road-checkpoint left">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Checkmate 1.0"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Strategic Sports</span>
-       <h3 class="checkpoint-title">Checkmate 1.0</h3>
-       <p class="checkpoint-desc">Inaugural edition of the youth chess tournament fostering strategic thinking, focus, and competitive spirit among young students.</p>
-      </div>
-     </div>
-
-     <!-- Checkpoint 6: Diwali Donation Drive -->
-     <div class="road-checkpoint right">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Diwali Donation Drive"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Festive Joy</span>
-       <h3 class="checkpoint-title">Diwali Donation Drive</h3>
-       <p class="checkpoint-desc">Brought smiles and warmth to families in need during the festival of lights with ration kits, sweets, diyas, and clothing.</p>
-      </div>
-     </div>
-    </div>
+    </button>
    </div>
 
-   <!-- Bus Traveling Motif -->
-   <div class="bus-decorative-indicator">
-    <div class="bus-badge">
-     <span style="font-size: 1.3rem;">🚌</span> Zanzavat Journey in Progress
-    </div>
-   </div>
-
-   <!-- ==================== 2025 ROADMAP ==================== -->
-   <div class="roadmap-year-block">
-    <div class="milestone-pillar-wrapper">
-     <div class="milestone-pillar">
-      <div class="milestone-cap">Milestone</div>
-      <div class="milestone-body">
-       <div class="milestone-year-text">2025 <span class="milestone-arrow">➔</span></div>
+   <div class="roadmap-stage">
+    <!-- ==================== 2024 ROADMAP ==================== -->
+    <div class="roadmap-year-panel" id="roadmap-panel-2024" data-year="2024" role="region" aria-label="2024 Milestones Road" hidden>
+     <div class="roadmap-panel-header">
+      <div class="roadmap-panel-title-group">
+       <span class="roadmap-panel-year-badge">2024</span>
+       <h3 class="roadmap-panel-heading">2024 Journey Road</h3>
+       <span class="milestone-count">6 Stops</span>
       </div>
+      <button type="button" class="roadmap-close-btn" aria-label="Close 2024 road">Close &times;</button>
+     </div>
+
+     <div class="roadmap-track">
+      <!-- Checkpoint 1: Visit to Raman Science Centre -->
+      <div class="road-checkpoint left">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Visit to Raman Science Centre"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Education &amp; Exposure</span>
+        <h3 class="checkpoint-title">Visit to Raman Science Centre</h3>
+        <p class="checkpoint-desc">Organized an educational exposure visit to Raman Science Centre, sparking curiosity and scientific temper among underprivileged school children.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 2: Donation Drive -->
+      <div class="road-checkpoint right">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Donation Drive"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Community Support</span>
+        <h3 class="checkpoint-title">Donation Drive</h3>
+        <p class="checkpoint-desc">Conducted grassroots donation drives distributing essential daily provisions, clothing, and materials to underserved local settlements.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 3: Independence Day Celebration -->
+      <div class="road-checkpoint left">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Independence Day Celebration"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">National Pride</span>
+        <h3 class="checkpoint-title">Independence Day Celebration</h3>
+        <p class="checkpoint-desc">Celebrated national independence with children through flag hoisting, patriotic cultural activities, educational games, and treat distribution.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 4: Ganapati Celebration -->
+      <div class="road-checkpoint right">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Ganapati Celebration"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Cultural Harmony</span>
+        <h3 class="checkpoint-title">Ganapati Celebration</h3>
+        <p class="checkpoint-desc">Engaged youth and community members in festive Ganapati celebrations, promoting unity, creativity, and cultural bonding.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 5: Checkmate 1.0 -->
+      <div class="road-checkpoint left">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Checkmate 1.0"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Strategic Sports</span>
+        <h3 class="checkpoint-title">Checkmate 1.0</h3>
+        <p class="checkpoint-desc">Inaugural edition of the youth chess tournament fostering strategic thinking, focus, and competitive spirit among young students.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 6: Diwali Donation Drive -->
+      <div class="road-checkpoint right">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Diwali Donation Drive"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Festive Joy</span>
+        <h3 class="checkpoint-title">Diwali Donation Drive</h3>
+        <p class="checkpoint-desc">Brought smiles and warmth to families in need during the festival of lights with ration kits, sweets, diyas, and clothing.</p>
+       </div>
+      </div>
+     </div>
+
+     <div class="roadmap-panel-footer">
+      <button type="button" class="roadmap-nav-btn primary" data-open-year="2025">Explore 2025 Road &rarr;</button>
      </div>
     </div>
 
-    <div class="roadmap-track">
-     <!-- Checkpoint 7: Donation Drive at Old Age Home -->
-     <div class="road-checkpoint left">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Donation Drive at Old Age Home"></div>
+    <!-- ==================== 2025 ROADMAP ==================== -->
+    <div class="roadmap-year-panel" id="roadmap-panel-2025" data-year="2025" role="region" aria-label="2025 Milestones Road" hidden>
+     <div class="roadmap-panel-header">
+      <div class="roadmap-panel-title-group">
+       <span class="roadmap-panel-year-badge">2025</span>
+       <h3 class="roadmap-panel-heading">2025 Journey Road</h3>
+       <span class="milestone-count">5 Stops</span>
       </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Elderly Care</span>
-       <h3 class="checkpoint-title">Donation Drive at Old Age Home</h3>
-       <p class="checkpoint-desc">Delivered care packages, personal care essentials, and warm clothing to senior citizen residents at local elder care facilities.</p>
+      <button type="button" class="roadmap-close-btn" aria-label="Close 2025 road">Close &times;</button>
+     </div>
+
+     <div class="roadmap-track">
+      <!-- Checkpoint 7: Donation Drive at Old Age Home -->
+      <div class="road-checkpoint left">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Donation Drive at Old Age Home"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Elderly Care</span>
+        <h3 class="checkpoint-title">Donation Drive at Old Age Home</h3>
+        <p class="checkpoint-desc">Delivered care packages, personal care essentials, and warm clothing to senior citizen residents at local elder care facilities.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 8: Workshop at Ganpati Pandal -->
+      <div class="road-checkpoint right">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Workshop at Ganpati Pandal"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Community Outreach</span>
+        <h3 class="checkpoint-title">Workshop at Ganpati Pandal</h3>
+        <p class="checkpoint-desc">Organized community awareness and children’s educational workshops directly within festive Ganpati pandals.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 9: Visit to Old Age Home -->
+      <div class="road-checkpoint left">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Visit to Old Age Home"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Compassion &amp; Companionship</span>
+        <h3 class="checkpoint-title">Visit to Old Age Home</h3>
+        <p class="checkpoint-desc">Special volunteer visit spending quality time, engaging in storytelling sessions, and providing emotional support to the elderly.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 10: Udaan -->
+      <div class="road-checkpoint right">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Udaan"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Youth Development</span>
+        <h3 class="checkpoint-title">Udaan</h3>
+        <p class="checkpoint-desc">Our flagship developmental initiative providing wings to ambitious youth through skill building, guidance, and educational sponsorship.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 11: Educating India for India -->
+      <div class="road-checkpoint left">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Educating India for India"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Grassroots Education</span>
+        <h3 class="checkpoint-title">Educating India for India</h3>
+        <p class="checkpoint-desc">Dedicated campaign delivering learning kits, stationary, and study assistance to support students across underprivileged communities.</p>
+       </div>
       </div>
      </div>
 
-     <!-- Checkpoint 8: Workshop at Ganpati Pandal -->
-     <div class="road-checkpoint right">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Workshop at Ganpati Pandal"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Community Outreach</span>
-       <h3 class="checkpoint-title">Workshop at Ganpati Pandal</h3>
-       <p class="checkpoint-desc">Organized community awareness and children’s educational workshops directly within festive Ganpati pandals.</p>
-      </div>
-     </div>
-
-     <!-- Checkpoint 9: Visit to Old Age Home -->
-     <div class="road-checkpoint left">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Visit to Old Age Home"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Compassion & Companionship</span>
-       <h3 class="checkpoint-title">Visit to Old Age Home</h3>
-       <p class="checkpoint-desc">Special volunteer visit spending quality time, engaging in storytelling sessions, and providing emotional support to the elderly.</p>
-      </div>
-     </div>
-
-     <!-- Checkpoint 10: Udaan -->
-     <div class="road-checkpoint right">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Udaan"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Youth Development</span>
-       <h3 class="checkpoint-title">Udaan</h3>
-       <p class="checkpoint-desc">Our flagship developmental initiative providing wings to ambitious youth through skill building, guidance, and educational sponsorship.</p>
-      </div>
-     </div>
-
-     <!-- Checkpoint 11: Educating India for India -->
-     <div class="road-checkpoint left">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Educating India for India"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Grassroots Education</span>
-       <h3 class="checkpoint-title">Educating India for India</h3>
-       <p class="checkpoint-desc">Dedicated campaign delivering learning kits, stationary, and study assistance to support students across underprivileged communities.</p>
-      </div>
+     <div class="roadmap-panel-footer">
+      <button type="button" class="roadmap-nav-btn" data-open-year="2024">&larr; 2024 Road</button>
+      <button type="button" class="roadmap-nav-btn primary" data-open-year="2026">Explore 2026 Road &rarr;</button>
      </div>
     </div>
-   </div>
 
-   <!-- ==================== 2026 ROADMAP ==================== -->
-   <div class="roadmap-year-block">
-    <div class="milestone-pillar-wrapper">
-     <div class="milestone-pillar">
-      <div class="milestone-cap">Milestone</div>
-      <div class="milestone-body">
-       <div class="milestone-year-text">2026 <span class="milestone-arrow">➔</span></div>
+    <!-- ==================== 2026 ROADMAP ==================== -->
+    <div class="roadmap-year-panel" id="roadmap-panel-2026" data-year="2026" role="region" aria-label="2026 Milestones Road" hidden>
+     <div class="roadmap-panel-header">
+      <div class="roadmap-panel-title-group">
+       <span class="roadmap-panel-year-badge">2026</span>
+       <h3 class="roadmap-panel-heading">2026 Journey Road</h3>
+       <span class="milestone-count">3 Stops</span>
       </div>
-     </div>
-    </div>
-
-    <div class="roadmap-track">
-     <!-- Checkpoint 12: Workshop on First Aid for intellectually disabled kids -->
-     <div class="road-checkpoint left">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Workshop on First Aid for intellectually disabled kids"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Special Needs Healthcare</span>
-       <h3 class="checkpoint-title">Workshop on First Aid for Intellectually Disabled Kids</h3>
-       <p class="checkpoint-desc">Conducted hands-on, specialized basic first aid and safety workshops tailored specifically for intellectually disabled children and their caretakers.</p>
-      </div>
+      <button type="button" class="roadmap-close-btn" aria-label="Close 2026 road">Close &times;</button>
      </div>
 
-     <!-- Checkpoint 13: Visit to Lata Mangeshkar Hospital -->
-     <div class="road-checkpoint right">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Visit to Lata Mangeshkar Hospital"></div>
+     <div class="roadmap-track">
+      <!-- Checkpoint 12: Workshop on First Aid for intellectually disabled kids -->
+      <div class="road-checkpoint left">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Workshop on First Aid for intellectually disabled kids"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Special Needs Healthcare</span>
+        <h3 class="checkpoint-title">Workshop on First Aid for Intellectually Disabled Kids</h3>
+        <p class="checkpoint-desc">Conducted hands-on, specialized basic first aid and safety workshops tailored specifically for intellectually disabled children and their caretakers.</p>
+       </div>
       </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Medical Outreach</span>
-       <h3 class="checkpoint-title">Visit to Lata Mangeshkar Hospital</h3>
-       <p class="checkpoint-desc">Healthcare outreach visit providing patient comfort kits, emotional cheer, and vital medical support coordination for needy families.</p>
+
+      <!-- Checkpoint 13: Visit to Lata Mangeshkar Hospital -->
+      <div class="road-checkpoint right">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Visit to Lata Mangeshkar Hospital"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Medical Outreach</span>
+        <h3 class="checkpoint-title">Visit to Lata Mangeshkar Hospital</h3>
+        <p class="checkpoint-desc">Healthcare outreach visit providing patient comfort kits, emotional cheer, and vital medical support coordination for needy families.</p>
+       </div>
+      </div>
+
+      <!-- Checkpoint 14: Checkmate 2.0 -->
+      <div class="road-checkpoint left">
+       <div class="checkpoint-pin-anchor">
+        <div class="pin-marker" title="Checkmate 2.0"></div>
+       </div>
+       <div class="checkpoint-card">
+        <span class="checkpoint-badge">Championship Tour</span>
+        <h3 class="checkpoint-title">Checkmate 2.0</h3>
+        <p class="checkpoint-desc">Second major edition of Vidarbha's premier chess championship tournament, bringing together hundreds of young minds to compete and grow.</p>
+       </div>
       </div>
      </div>
 
-     <!-- Checkpoint 14: Checkmate 2.0 -->
-     <div class="road-checkpoint left">
-      <div class="checkpoint-pin-anchor">
-       <div class="pin-marker" title="Checkmate 2.0"></div>
-      </div>
-      <div class="checkpoint-card">
-       <span class="checkpoint-badge">Championship Tour</span>
-       <h3 class="checkpoint-title">Checkmate 2.0</h3>
-       <p class="checkpoint-desc">Second major edition of Vidarbha's premier chess championship tournament, bringing together hundreds of young minds to compete and grow.</p>
-      </div>
+     <div class="roadmap-panel-footer">
+      <button type="button" class="roadmap-nav-btn" data-open-year="2025">&larr; 2025 Road</button>
+      <button type="button" class="roadmap-nav-btn roadmap-close-action">Close Roadmap</button>
      </div>
     </div>
    </div>
 
   </div>
+
+  <script>
+   (function () {
+    const triggers = document.querySelectorAll('.milestone-trigger');
+    const panels = document.querySelectorAll('.roadmap-year-panel');
+    let activeYear = null;
+
+    function updateView(nextYear, shouldScroll) {
+     activeYear = nextYear;
+
+     triggers.forEach((btn) => {
+      const isMatch = btn.dataset.year === activeYear;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-expanded', String(isMatch));
+      btn.setAttribute('aria-selected', String(isMatch));
+      const label = btn.querySelector('.toggle-label');
+      if (label) label.textContent = isMatch ? 'Hide Road' : 'Open Road';
+     });
+
+     let openedPanel = null;
+     panels.forEach((panel) => {
+      const isMatch = panel.dataset.year === activeYear;
+      panel.hidden = !isMatch;
+      if (isMatch) openedPanel = panel;
+     });
+
+     if (openedPanel && shouldScroll) {
+      // Restart pop-in animation on re-open
+      openedPanel.style.animation = 'none';
+      void openedPanel.offsetWidth;
+      openedPanel.style.animation = '';
+      setTimeout(() => {
+       openedPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 60);
+     }
+    }
+
+    triggers.forEach((btn) => {
+     btn.addEventListener('click', () => {
+      const year = btn.dataset.year;
+      if (activeYear === year) {
+       updateView(null, false);
+      } else {
+       updateView(year, true);
+      }
+     });
+    });
+
+    document.querySelectorAll('[data-open-year]').forEach((btn) => {
+     btn.addEventListener('click', () => {
+      updateView(btn.dataset.openYear, true);
+     });
+    });
+
+    document.querySelectorAll('.roadmap-close-btn, .roadmap-close-action').forEach((btn) => {
+     btn.addEventListener('click', () => {
+      updateView(null, false);
+      const selector = document.querySelector('.milestone-selector');
+      if (selector) {
+       selector.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+     });
+    });
+
+    document.addEventListener('keydown', (e) => {
+     if (e.key === 'Escape' && activeYear) {
+      const btnToFocus = document.querySelector(`.milestone-trigger[data-year="${activeYear}"]`);
+      updateView(null, false);
+      if (btnToFocus) btnToFocus.focus();
+     }
+    });
+   })();
+  </script>
  </section>
 </main>
 
@@ -790,7 +1212,7 @@
    <div class="footer-grid">
     <div class="footer-brand">
      <h3>Zanzavat Bahuudeshiya Shaikshanik Sanstha</h3>
-     <p>We are a registered multi-purpose educational society dedicated to child welfare,
+     <p>We are a multi-purpose educational society dedicated to child welfare,
       health services, and rural development. Bringing positive change (परिवर्तन) to our communities.</p>
      <div class="footer-social-links">
       <a href="https://www.instagram.com/zanzavat_sanstha" target="_blank" class="footer-social-btn"
@@ -804,7 +1226,7 @@
       <li><a href="index.html">Home</a></li>
       <li><a href="about.html">About Us</a></li>
       <li><a href="impact.html">Our Impact</a></li>
-      <li><a href="events.html">Events & Campaigns</a></li>
+      <li><a href="index.html#programs">Our Programs</a></li>
      </ul>
     </div>
 
@@ -839,13 +1261,12 @@
 
    <div class="footer-bottom">
     <div>&copy; 2026 Zanzavat Bahuudeshiya Shaikshanik Sanstha. All rights reserved.</div>
-    <div style="font-size: 0.8rem;">Registered NGO</div>
    </div>
   </div>
  </footer>
 
  <!-- Main JavaScript Links -->
- <script src="/assets/js/main.js?v=2"></script>
+ <script src="/assets/js/main.js?v=3"></script>
 </body>
 
 </html>

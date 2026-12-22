@@ -6,7 +6,7 @@ import re
 import tempfile
 import threading
 import traceback
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from flask import Flask, request, jsonify, send_from_directory, redirect
 from flask_mail import Mail, Message
 from dotenv import load_dotenv
@@ -17,15 +17,149 @@ app = Flask(__name__, static_folder=None)
 
 load_dotenv()
 load_dotenv(".env.local", override=True)
-app.config["MAIL_SERVER"] = "smtp.gmail.com"
-app.config["MAIL_PORT"] = 587
-app.config["MAIL_USE_TLS"] = True
-app.config["MAIL_USE_SSL"] = False
-app.config["MAIL_USERNAME"] = os.getenv("MAIL_USERNAME")
-app.config["MAIL_PASSWORD"] = os.getenv("MAIL_PASSWORD")
-app.config["MAIL_DEFAULT_SENDER"] = os.getenv("MAIL_USERNAME")
+
+IST = timezone(timedelta(hours=5, minutes=30))
+DEFAULT_ADMIN_EMAIL = "zanzavatsanstha@gmail.com"
+EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+PLACEHOLDER_MAIL_MARKERS = (
+  "your_email", "your-email", "your_gmail", "your-gmail",
+  "your_password", "your-password", "your_app_password", "your-app-password",
+  "placeholder", "example.com", "changeme", "xxx",
+)
+
+
+def _env_bool(name, default=False):
+  raw = os.getenv(name)
+  if raw is None:
+    return default
+  return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _clean_mail_password(value):
+  """Strips surrounding whitespace and spaces (Google App Passwords are often copied with spaces)."""
+  return re.sub(r"\s+", "", str(value or ""))
+
+
+def _is_valid_email(value):
+  return bool(value and EMAIL_REGEX.match(str(value).strip()))
+
+
+def _is_placeholder_value(value):
+  lowered = str(value or "").strip().lower()
+  if not lowered:
+    return True
+  return any(marker in lowered for marker in PLACEHOLDER_MAIL_MARKERS)
+
+
+MAIL_USERNAME = (os.getenv("MAIL_USERNAME") or "").strip()
+MAIL_PASSWORD = _clean_mail_password(os.getenv("MAIL_PASSWORD"))
+MAIL_SERVER = (os.getenv("MAIL_SERVER") or "smtp.gmail.com").strip()
+try:
+  MAIL_PORT = int((os.getenv("MAIL_PORT") or "587").strip())
+except ValueError:
+  MAIL_PORT = 587
+MAIL_USE_SSL = _env_bool("MAIL_USE_SSL", default=(MAIL_PORT == 465))
+MAIL_USE_TLS = _env_bool("MAIL_USE_TLS", default=(not MAIL_USE_SSL))
+MAIL_DEFAULT_SENDER = (os.getenv("MAIL_DEFAULT_SENDER") or MAIL_USERNAME).strip()
+
+app.config["MAIL_SERVER"] = MAIL_SERVER
+app.config["MAIL_PORT"] = MAIL_PORT
+app.config["MAIL_USE_TLS"] = MAIL_USE_TLS
+app.config["MAIL_USE_SSL"] = MAIL_USE_SSL
+app.config["MAIL_USERNAME"] = MAIL_USERNAME
+app.config["MAIL_PASSWORD"] = MAIL_PASSWORD
+app.config["MAIL_DEFAULT_SENDER"] = MAIL_DEFAULT_SENDER
 
 mail = Mail(app)
+
+
+def _is_mail_configured():
+  """Returns True only when non-placeholder SMTP username and password are present."""
+  username = (app.config.get("MAIL_USERNAME") or "").strip()
+  password = (app.config.get("MAIL_PASSWORD") or "").strip()
+  if not username or not password:
+    return False
+  if _is_placeholder_value(username) or _is_placeholder_value(password):
+    return False
+  if not _is_valid_email(username) and not os.getenv("MAIL_DEFAULT_SENDER"):
+    return False
+  return True
+
+
+def _get_mail_sender():
+  sender_addr = (app.config.get("MAIL_DEFAULT_SENDER") or app.config.get("MAIL_USERNAME") or "").strip()
+  return ("Zanzavat Sanstha", sender_addr)
+
+
+def _now_ist():
+  return datetime.now(IST)
+
+
+def get_admin_recipients():
+  """Returns validated admin notification recipient email addresses."""
+  raw_receivers = (os.getenv("MAIL_RECEIVER") or "").strip()
+  recipients = []
+  if raw_receivers:
+    for item in raw_receivers.split(","):
+      addr = _clean_header(item)
+      if _is_valid_email(addr) and addr not in recipients:
+        recipients.append(addr)
+
+  if not recipients:
+    recipients.append(DEFAULT_ADMIN_EMAIL)
+    username = _clean_header(app.config.get("MAIL_USERNAME") or "")
+    if _is_valid_email(username) and not _is_placeholder_value(username) and username not in recipients:
+      recipients.append(username)
+
+  return recipients
+
+
+def _dispatch_emails(admin_msg=None, user_msg=None, timeout_sec=15):
+  """Sends admin and optional user confirmation emails over one SMTP connection with a timeout."""
+  outcome = {
+    "email_configured": _is_mail_configured(),
+    "admin_email_sent": False,
+    "user_email_sent": False,
+    "error": None,
+  }
+
+  if not outcome["email_configured"]:
+    print("[INFO] Email credentials missing or still set to placeholders; skipping SMTP send.")
+    return outcome
+
+  def _worker():
+    try:
+      with app.app_context():
+        with mail.connect() as conn:
+          if admin_msg is not None:
+            try:
+              conn.send(admin_msg)
+              outcome["admin_email_sent"] = True
+              print(f"[SUCCESS] Admin email sent to {admin_msg.recipients}")
+            except Exception as err:
+              outcome["error"] = str(err)
+              print(f"[WARNING] Admin email failed: {err}")
+
+          if user_msg is not None:
+            try:
+              conn.send(user_msg)
+              outcome["user_email_sent"] = True
+              print(f"[SUCCESS] Confirmation email sent to {user_msg.recipients}")
+            except Exception as err:
+              if not outcome["error"]:
+                outcome["error"] = str(err)
+              print(f"[WARNING] Confirmation email failed: {err}")
+    except Exception as conn_err:
+      outcome["error"] = str(conn_err)
+      print(f"[WARNING] SMTP connection failed ({MAIL_SERVER}:{MAIL_PORT}): {conn_err}")
+
+  worker = threading.Thread(target=_worker, daemon=True)
+  worker.start()
+  worker.join(timeout=timeout_sec)
+  if worker.is_alive():
+    outcome["error"] = "SMTP request timed out."
+    print(f"[WARNING] SMTP send timed out after {timeout_sec}s.")
+  return outcome
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
@@ -224,17 +358,18 @@ def insert_goods_donation(record):
   return record
 
 
-def send_goods_donation_admin_email(name, email, phone, category, items, delivery_method, address, message):
-  """Sends an alert email to the organization about a new goods donation query."""
-  if not app.config.get("MAIL_USERNAME") or not app.config.get("MAIL_PASSWORD"):
-    print("[INFO] Mail credentials not set; skipping admin goods donation email.")
-    return
+VOLUNTEER_INTEREST_LABELS = {
+  "volunteer-coordination": "Volunteer Coordination & Human Resources",
+  "digital-media": "Digital Media & Communications",
+  "marketing-partnerships": "Marketing, Partnerships & Sponsorships",
+  "events-program-management": "Events & Program Management",
+  "community-outreach": "Community Outreach & General Volunteering",
+}
 
-  admin_recipients = ["zanzavatsanstha@gmail.com"]
-  username = app.config.get("MAIL_USERNAME")
-  if username and username not in admin_recipients:
-    admin_recipients.append(username)
 
+def _build_goods_donation_admin_msg(name, email, phone, category, items, delivery_method, address, message):
+  """Builds an alert email to the organization about a new goods donation query."""
+  admin_recipients = get_admin_recipients()
   delivery_label = "Drop-off at Nagpur Operations Center"
 
   safe_name = _esc(name)
@@ -244,11 +379,13 @@ def send_goods_donation_admin_email(name, email, phone, category, items, deliver
   safe_items = _esc(items)
   safe_address = _esc(address) if address else "N/A"
   safe_message = _esc(message) if message else "No additional notes provided."
+  clean_email = _clean_header(email)
 
   msg = Message(
     subject=_clean_header(f"New Goods Donation Query: {category} from {name}"),
-    sender=app.config["MAIL_USERNAME"],
-    recipients=admin_recipients
+    sender=_get_mail_sender(),
+    recipients=admin_recipients,
+    reply_to=clean_email if _is_valid_email(clean_email) else None,
   )
 
   msg.html = f"""
@@ -309,7 +446,7 @@ style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15
 
 <hr style="margin:30px 0;border:0;border-top:1px solid #eee;">
 <p style="font-size:13px;color:#777;">
-<b>Submitted On:</b> {datetime.now().strftime("%d %B %Y • %I:%M %p")} IST
+<b>Submitted On:</b> {_now_ist().strftime("%d %B %Y • %I:%M %p")} IST
 </p>
 </td>
 </tr>
@@ -318,21 +455,16 @@ style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15
 </body>
 </html>
 """
-  mail.send(msg)
-  print(f"[SUCCESS] Admin goods donation email sent to {admin_recipients}")
+  return msg
 
 
-def send_goods_donation_user_email(name, email, phone, category, items, delivery_method, address, message):
-  """Sends a confirmation and acknowledgment email to the donor who submitted the query."""
-  if not app.config.get("MAIL_USERNAME") or not app.config.get("MAIL_PASSWORD"):
-    print("[INFO] Mail credentials not set; skipping donor acknowledgment email.")
-    return
-
-  if not email or "@" not in email:
-    return
+def _build_goods_donation_user_msg(name, email, phone, category, items, delivery_method, address, message):
+  """Builds a confirmation and acknowledgment email to the donor who submitted the query."""
+  clean_email = _clean_header(email)
+  if not _is_valid_email(clean_email):
+    return None
 
   delivery_label = "Drop-off at Nagpur Operations Center"
-
   safe_name = _esc(name)
   safe_phone = _esc(phone)
   safe_category = _esc(category)
@@ -341,8 +473,9 @@ def send_goods_donation_user_email(name, email, phone, category, items, delivery
 
   msg = Message(
     subject="Thank You for Your Donation Query | Zanzavat Sanstha Nagpur",
-    sender=app.config["MAIL_USERNAME"],
-    recipients=[email]
+    sender=_get_mail_sender(),
+    recipients=[clean_email],
+    reply_to=DEFAULT_ADMIN_EMAIL,
   )
 
   address_row = f"""<tr style="background:#f9f9f9;border-bottom:1px solid #eee;">
@@ -404,7 +537,7 @@ Our volunteer coordination team in Nagpur will review your query and connect wit
 </div>
 
 <p style="color:#777;font-size:13px;text-align:center;margin-top:30px;line-height:1.5;">
-Zanzavat Bahuudeshiya Shaikshanik Sanstha — Registered NGO under Societies Registration Act.<br>
+Zanzavat Bahuudeshiya Shaikshanik Sanstha.<br>
 Thank you for standing with our community to create positive change (परिवर्तन).
 </p>
 </td>
@@ -414,26 +547,23 @@ Thank you for standing with our community to create positive change (परि�
 </body>
 </html>
 """
-  mail.send(msg)
-  print(f"[SUCCESS] Donor acknowledgment email sent to {email}")
+  return msg
 
 
-def send_contact_email(name, email, phone, subject, message):
-  """Sends a notification email for new contact form submissions."""
-  if not app.config.get("MAIL_USERNAME") or not app.config.get("MAIL_PASSWORD"):
-    print("[INFO] Mail credentials not set; skipping contact notification email.")
-    return
-
+def _build_contact_admin_msg(name, email, phone, subject, message):
+  """Builds a notification email for new contact form submissions."""
   safe_name = _esc(name)
   safe_email = _esc(email)
   safe_phone = _esc(phone)
   safe_subject = _esc(subject)
   safe_message = _esc(message)
+  clean_email = _clean_header(email)
 
   msg = Message(
     subject=_clean_header(f"New Contact Form - {subject}"),
-    sender=app.config["MAIL_USERNAME"],
-    recipients=["zanzavatsanstha@gmail.com"]
+    sender=_get_mail_sender(),
+    recipients=get_admin_recipients(),
+    reply_to=clean_email if _is_valid_email(clean_email) else None,
   )
 
   msg.html = f"""
@@ -453,20 +583,20 @@ style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15
 
 <tr>
 <td style="padding:30px;">
-<h2 style="color:#B71C1C;">📩 New Contact Form Submission</h2>
+<h2 style="color:#B71C1C;margin-top:0;">New Contact Form Submission</h2>
 
 <table width="100%" cellpadding="10" style="border-collapse:collapse;">
 <tr style="background:#f7f7f7;">
-<td><b>Name</b></td>
+<td width="28%"><b>Name</b></td>
 <td>{safe_name}</td>
 </tr>
 <tr>
 <td><b>Email</b></td>
-<td>{safe_email}</td>
+<td><a href="mailto:{safe_email}" style="color:#B71C1C;font-weight:600;">{safe_email}</a></td>
 </tr>
 <tr style="background:#f7f7f7;">
 <td><b>Phone</b></td>
-<td>{safe_phone}</td>
+<td><a href="tel:{safe_phone}" style="color:#B71C1C;font-weight:600;">{safe_phone}</a></td>
 </tr>
 <tr>
 <td><b>Subject</b></td>
@@ -474,14 +604,13 @@ style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15
 </tr>
 </table>
 
-<h3 style="margin-top:30px;color:#B71C1C;">Message</h3>
+<h3 style="margin-top:25px;color:#B71C1C;">Message</h3>
 <div style="background:#fafafa;padding:18px;border-left:5px solid #B71C1C;line-height:1.7;white-space:pre-wrap;">
 {safe_message}
 </div>
 
-<hr style="margin:30px 0;">
-<p><b>Submitted On:</b><br>{datetime.now().strftime("%d %B %Y • %I:%M %p")}</p>
-<hr>
+<hr style="margin:30px 0;border:0;border-top:1px solid #eee;">
+<p style="font-size:13px;color:#777;"><b>Submitted On:</b> {_now_ist().strftime("%d %B %Y • %I:%M %p")} IST</p>
 <p style="font-size:13px;color:#777;text-align:center;">
 This email was automatically generated from the Zanzavat Sanstha website.
 </p>
@@ -493,40 +622,193 @@ This email was automatically generated from the Zanzavat Sanstha website.
 </body>
 </html>
 """
-  mail.send(msg)
+  return msg
 
 
-def send_registration_email(name, email, phone, interest, message):
-  """Sends a notification email for new volunteer registrations."""
-  if not app.config.get("MAIL_USERNAME") or not app.config.get("MAIL_PASSWORD"):
-    print("[INFO] Mail credentials not set; skipping volunteer notification email.")
-    return
+def _build_contact_user_msg(name, email, subject, message):
+  """Builds an acknowledgment email sent to the contact form sender."""
+  clean_email = _clean_header(email)
+  if not _is_valid_email(clean_email):
+    return None
+
+  safe_name = _esc(name)
+  safe_subject = _esc(subject)
+  safe_message = _esc(message)
+
+  msg = Message(
+    subject="We Received Your Message | Zanzavat Sanstha Nagpur",
+    sender=_get_mail_sender(),
+    recipients=[clean_email],
+    reply_to=DEFAULT_ADMIN_EMAIL,
+  )
+
+  msg.html = f"""
+<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:30px;background:#f4f4f4;font-family:Arial,sans-serif;">
+
+<table width="650" align="center" cellpadding="0" cellspacing="0"
+style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15px rgba(0,0,0,.1);">
+
+<tr>
+<td style="background:#C82333;padding:25px;text-align:center;color:white;">
+<h2 style="margin:0;">Zanzavat Bahuudeshiya Shaikshanik Sanstha</h2>
+<p style="margin:8px 0 0;font-size:14px;">Nagpur, Maharashtra, India</p>
+</td>
+</tr>
+
+<tr>
+<td style="padding:30px;">
+<h2 style="color:#C82333;margin-top:0;">Namaste {safe_name}, thank you for reaching out!</h2>
+<p style="color:#444;font-size:15px;line-height:1.6;">
+We have received your message regarding <b>{safe_subject}</b>. Our team in Nagpur will review it and reply to you as soon as possible.
+</p>
+
+<div style="background:#fafafa;padding:16px;border-left:4px solid #C82333;margin:20px 0;font-size:14px;color:#444;line-height:1.6;white-space:pre-wrap;">{safe_message}</div>
+
+<p style="font-size:13px;color:#555;line-height:1.6;">
+For urgent inquiries, call <a href="tel:+919322552882" style="color:#C82333;font-weight:600;">+91 93225 52882</a> or email <a href="mailto:zanzavatsanstha@gmail.com" style="color:#C82333;font-weight:600;">zanzavatsanstha@gmail.com</a>.
+</p>
+</td>
+</tr>
+</table>
+
+</body>
+</html>
+"""
+  return msg
+
+
+def _build_registration_admin_msg(name, email, phone, interest, message):
+  """Builds an HTML notification email for new volunteer registrations."""
+  interest_label = VOLUNTEER_INTEREST_LABELS.get(interest, interest)
+  safe_name = _esc(name)
+  safe_email = _esc(email)
+  safe_phone = _esc(phone)
+  safe_interest = _esc(interest_label)
+  safe_message = _esc(message)
+  clean_email = _clean_header(email)
 
   msg = Message(
     subject=_clean_header(f"New Volunteer Registration - {name}"),
-    sender=app.config["MAIL_USERNAME"],
-    recipients=["chakolevidhitam@gmail.com"]
+    sender=_get_mail_sender(),
+    recipients=get_admin_recipients(),
+    reply_to=clean_email if _is_valid_email(clean_email) else None,
   )
 
-  msg.body = f"""
-New Volunteer Registration
+  msg.html = f"""
+<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:30px;background:#f4f4f4;font-family:Arial,sans-serif;">
 
-Full Name:
-{name}
+<table width="650" align="center" cellpadding="0" cellspacing="0"
+style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15px rgba(0,0,0,.1);">
 
-Email:
-{email}
+<tr>
+<td style="background:#C82333;padding:25px;text-align:center;color:white;">
+<h2 style="margin:0;">Zanzavat Bahuudeshiya Shaikshanik Sanstha</h2>
+<p style="margin:8px 0 0;font-size:14px;">Nagpur, Maharashtra, India • Volunteer Network</p>
+</td>
+</tr>
 
-Phone:
-{phone}
+<tr>
+<td style="padding:30px;">
+<h2 style="color:#C82333;margin-top:0;">New Volunteer Registration</h2>
+<p style="color:#555;font-size:15px;line-height:1.5;">A new volunteer has registered via the Join Us page:</p>
 
-Area of Interest:
-{interest}
+<table width="100%" cellpadding="10" style="border-collapse:collapse;margin:20px 0;">
+<tr style="background:#f9f9f9;border-bottom:1px solid #eee;">
+<td width="32%"><b>Full Name</b></td>
+<td>{safe_name}</td>
+</tr>
+<tr style="border-bottom:1px solid #eee;">
+<td><b>Email</b></td>
+<td><a href="mailto:{safe_email}" style="color:#C82333;font-weight:600;">{safe_email}</a></td>
+</tr>
+<tr style="background:#f9f9f9;border-bottom:1px solid #eee;">
+<td><b>Phone</b></td>
+<td><a href="tel:{safe_phone}" style="color:#C82333;font-weight:600;">{safe_phone}</a></td>
+</tr>
+<tr style="border-bottom:1px solid #eee;">
+<td><b>Area of Contribution</b></td>
+<td><b>{safe_interest}</b></td>
+</tr>
+</table>
 
-Motivation:
-{message}
+<h3 style="margin-top:25px;color:#C82333;">Motivation / Skills</h3>
+<div style="background:#fafafa;padding:16px;border-left:5px solid #C82333;line-height:1.7;color:#333;white-space:pre-wrap;">
+{safe_message}
+</div>
+
+<hr style="margin:30px 0;border:0;border-top:1px solid #eee;">
+<p style="font-size:13px;color:#777;"><b>Submitted On:</b> {_now_ist().strftime("%d %B %Y • %I:%M %p")} IST</p>
+</td>
+</tr>
+</table>
+
+</body>
+</html>
 """
-  mail.send(msg)
+  return msg
+
+
+def _build_registration_user_msg(name, email, phone, interest):
+  """Builds a welcome confirmation email sent to the new volunteer."""
+  clean_email = _clean_header(email)
+  if not _is_valid_email(clean_email):
+    return None
+
+  interest_label = VOLUNTEER_INTEREST_LABELS.get(interest, interest)
+  safe_name = _esc(name)
+  safe_phone = _esc(phone)
+  safe_interest = _esc(interest_label)
+
+  msg = Message(
+    subject="Welcome to Zanzavat Sanstha | Volunteer Registration Received",
+    sender=_get_mail_sender(),
+    recipients=[clean_email],
+    reply_to=DEFAULT_ADMIN_EMAIL,
+  )
+
+  msg.html = f"""
+<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:30px;background:#f4f4f4;font-family:Arial,sans-serif;">
+
+<table width="650" align="center" cellpadding="0" cellspacing="0"
+style="background:#ffffff;border-radius:10px;overflow:hidden;box-shadow:0 5px 15px rgba(0,0,0,.1);">
+
+<tr>
+<td style="background:#C82333;padding:25px;text-align:center;color:white;">
+<h2 style="margin:0;">Zanzavat Bahuudeshiya Shaikshanik Sanstha</h2>
+<p style="margin:8px 0 0;font-size:14px;">Nagpur, Maharashtra, India • Serving Communities with Compassion</p>
+</td>
+</tr>
+
+<tr>
+<td style="padding:30px;">
+<h2 style="color:#C82333;margin-top:0;">Namaste {safe_name}, thank you for stepping forward!</h2>
+<p style="color:#444;font-size:15px;line-height:1.6;">
+We have received your volunteer registration for <b>{safe_interest}</b>. Our operations coordinator in Nagpur will reach out to you shortly at <b>{safe_phone}</b> or via this email.
+</p>
+
+<div style="background:#f7f7f7;border-left:4px solid #C82333;padding:16px;margin:22px 0;font-size:13px;color:#555;line-height:1.6;">
+<b>Need to reach us?</b><br>
+<b>Helpline:</b> <a href="tel:+919322552882" style="color:#C82333;font-weight:600;">+91 93225 52882</a><br>
+<b>Email:</b> <a href="mailto:zanzavatsanstha@gmail.com" style="color:#C82333;font-weight:600;">zanzavatsanstha@gmail.com</a>
+</div>
+
+<p style="color:#777;font-size:13px;text-align:center;margin-top:24px;">
+Thank you for joining us in creating positive change (परिवर्तन).
+</p>
+</td>
+</tr>
+</table>
+
+</body>
+</html>
+"""
+  return msg
 
 
 @app.route('/')
@@ -546,8 +828,39 @@ def serve_impact():
 
 
 @app.route('/events')
+@app.route('/events.html')
 def serve_events():
   return send_from_directory('.', 'events.html')
+
+
+@app.route('/events-education')
+@app.route('/events-education.html')
+def serve_events_education():
+  return send_from_directory('.', 'events-education.html')
+
+
+@app.route('/events-healthcare')
+@app.route('/events-healthcare.html')
+def serve_events_healthcare():
+  return send_from_directory('.', 'events-healthcare.html')
+
+
+@app.route('/events-environment')
+@app.route('/events-environment.html')
+def serve_events_environment():
+  return send_from_directory('.', 'events-environment.html')
+
+
+@app.route('/events-fundraising')
+@app.route('/events-fundraising.html')
+def serve_events_fundraising():
+  return send_from_directory('.', 'events-fundraising.html')
+
+
+@app.route('/events-other')
+@app.route('/events-other.html')
+def serve_events_other():
+  return send_from_directory('.', 'events-other.html')
 
 
 @app.route('/join')
@@ -609,22 +922,25 @@ def serve_assets(filename):
 
 @app.route('/api/register', methods=['POST', 'OPTIONS'])
 def register_volunteer():
-  """Handles volunteer registration form requests, saving to Supabase (or local fallback)."""
+  """Handles volunteer registration form requests, saving to Supabase (or local fallback) and sending emails."""
   if request.method == 'OPTIONS':
     return jsonify({"status": "ok"}), 200
 
   try:
-    data = request.json or {}
-    name = data.get('name', '').strip()
-    email = data.get('email', '').strip()
-    phone = data.get('phone', '').strip()
-    interest = data.get('interest', '').strip()
-    message = data.get('message', '').strip() or 'General Registration'
+    data = request.get_json(silent=True) or {}
+    name = str(data.get('name', '')).strip()
+    email = str(data.get('email', '')).strip()
+    phone = str(data.get('phone', '')).strip()
+    interest = str(data.get('interest', '')).strip()
+    message = str(data.get('message', '')).strip() or 'General Registration'
 
     if not all([name, email, phone, interest]):
       return jsonify({"status": "error", "message": "Name, email, phone, and area of interest are required."}), 400
 
-    timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    if not _is_valid_email(email):
+      return jsonify({"status": "error", "message": "Please enter a valid email address."}), 400
+
+    timestamp = _now_ist().strftime('%Y-%m-%d %H:%M:%S')
 
     record = {
       "name": name,
@@ -637,12 +953,22 @@ def register_volunteer():
 
     insert_registration(record)
 
-    try:
-      send_registration_email(name, email, phone, interest, message)
-    except Exception as mail_err:
-      print(f"[WARNING] Volunteer registration notification email failed: {mail_err}")
+    admin_msg = _build_registration_admin_msg(name, email, phone, interest, message)
+    user_msg = _build_registration_user_msg(name, email, phone, interest)
+    mail_result = _dispatch_emails(admin_msg=admin_msg, user_msg=user_msg)
 
-    return jsonify({"status": "success", "message": "Volunteer registered successfully!"})
+    if mail_result["user_email_sent"]:
+      resp_msg = "Registration successful! A confirmation email has been sent to your inbox, and our Nagpur team will contact you shortly."
+    else:
+      resp_msg = "Registration received and saved! Our Nagpur operations team will contact you shortly."
+
+    return jsonify({
+      "status": "success",
+      "message": resp_msg,
+      "email_configured": mail_result["email_configured"],
+      "admin_email_sent": mail_result["admin_email_sent"],
+      "user_email_sent": mail_result["user_email_sent"],
+    })
   except Exception as e:
     traceback.print_exc()
     return jsonify({"status": "error", "message": str(e)}), 500
@@ -650,22 +976,25 @@ def register_volunteer():
 
 @app.route('/api/contact', methods=['POST', 'OPTIONS'])
 def contact_message():
-  """Handles general contact form inquiries, saving to Supabase (or local fallback)."""
+  """Handles general contact form inquiries, saving to Supabase (or local fallback) and sending emails."""
   if request.method == 'OPTIONS':
     return jsonify({"status": "ok"}), 200
 
   try:
-    data = request.json or {}
-    name = data.get('name', '').strip()
-    email = data.get('email', '').strip()
-    phone = data.get('phone', '').strip()
-    subject = data.get('subject', '').strip()
-    message = data.get('message', '').strip()
+    data = request.get_json(silent=True) or {}
+    name = str(data.get('name', '')).strip()
+    email = str(data.get('email', '')).strip()
+    phone = str(data.get('phone', '')).strip()
+    subject = str(data.get('subject', '')).strip()
+    message = str(data.get('message', '')).strip()
 
     if not all([name, email, phone, subject, message]):
       return jsonify({"status": "error", "message": "All fields are required."}), 400
 
-    timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    if not _is_valid_email(email):
+      return jsonify({"status": "error", "message": "Please enter a valid email address."}), 400
+
+    timestamp = _now_ist().strftime('%Y-%m-%d %H:%M:%S')
 
     record = {
       "name": name,
@@ -678,33 +1007,25 @@ def contact_message():
 
     insert_contact(record)
 
-    try:
-      send_contact_email(name, email, phone, subject, message)
-    except Exception as mail_err:
-      print(f"[WARNING] Contact form notification email failed: {mail_err}")
+    admin_msg = _build_contact_admin_msg(name, email, phone, subject, message)
+    user_msg = _build_contact_user_msg(name, email, subject, message)
+    mail_result = _dispatch_emails(admin_msg=admin_msg, user_msg=user_msg)
 
-    return jsonify({"status": "success", "message": "Message saved successfully!"})
+    if mail_result["user_email_sent"]:
+      resp_msg = "Message sent! A confirmation email has been sent to your inbox, and we will get back to you shortly."
+    else:
+      resp_msg = "Message received and saved! Thank you for contacting Zanzavat Sanstha — we will get back to you shortly."
+
+    return jsonify({
+      "status": "success",
+      "message": resp_msg,
+      "email_configured": mail_result["email_configured"],
+      "admin_email_sent": mail_result["admin_email_sent"],
+      "user_email_sent": mail_result["user_email_sent"],
+    })
   except Exception as e:
     traceback.print_exc()
     return jsonify({"status": "error", "message": str(e)}), 500
-
-
-def send_goods_donation_emails_async(app_obj, name, email, phone, category, items, delivery_method, address, message):
-  """Sends admin alert and donor confirmation emails asynchronously in the background."""
-  with app_obj.app_context():
-    # 1. Send alert email to our organization ("our mail")
-    try:
-      print(f"[MAIL] Sending goods donation admin alert for '{name}' ({email})...")
-      send_goods_donation_admin_email(name, email, phone, category, items, delivery_method, address, message)
-    except Exception as mail_err:
-      print(f"[WARNING] Admin notification email for goods donation failed: {mail_err}")
-
-    # 2. Send acknowledgment/confirmation email to the donor ("the one who is putting the query")
-    try:
-      print(f"[MAIL] Sending donor acknowledgment email to '{email}'...")
-      send_goods_donation_user_email(name, email, phone, category, items, delivery_method, address, message)
-    except Exception as user_mail_err:
-      print(f"[WARNING] Donor confirmation email failed: {user_mail_err}")
 
 
 @app.route('/api/donate-goods', methods=['POST', 'OPTIONS'])
@@ -714,15 +1035,15 @@ def donate_goods():
     return jsonify({"status": "ok"}), 200
 
   try:
-    data = request.json or {}
-    name = data.get('name', '').strip()
-    email = data.get('email', '').strip()
-    phone = data.get('phone', '').strip()
-    category = data.get('category', '').strip() or 'General Goods'
-    items = data.get('items', '').strip()
-    delivery_method = data.get('delivery_method', '').strip() or 'dropoff'
-    address = data.get('address', '').strip()
-    message = data.get('message', '').strip()
+    data = request.get_json(silent=True) or {}
+    name = str(data.get('name', '')).strip()
+    email = str(data.get('email', '')).strip()
+    phone = str(data.get('phone', '')).strip()
+    category = str(data.get('category', '')).strip() or 'General Goods'
+    items = str(data.get('items', '')).strip()
+    delivery_method = str(data.get('delivery_method', '')).strip() or 'dropoff'
+    address = str(data.get('address', '')).strip()
+    message = str(data.get('message', '')).strip()
 
     if not name or not email or not phone or not items:
       return jsonify({
@@ -730,7 +1051,13 @@ def donate_goods():
         "message": "Name, email, phone, and items description are required."
       }), 400
 
-    timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    if not _is_valid_email(email):
+      return jsonify({
+        "status": "error",
+        "message": "Please enter a valid email address."
+      }), 400
+
+    timestamp = _now_ist().strftime('%Y-%m-%d %H:%M:%S')
 
     record = {
       "name": name,
@@ -746,37 +1073,39 @@ def donate_goods():
 
     insert_goods_donation(record)
 
-    if IS_SERVERLESS:
-      # Send synchronously in serverless environments so emails complete before the function freezes
-      send_goods_donation_emails_async(app, name, email, phone, category, items, delivery_method, address, message)
+    admin_msg = _build_goods_donation_admin_msg(name, email, phone, category, items, delivery_method, address, message)
+    user_msg = _build_goods_donation_user_msg(name, email, phone, category, items, delivery_method, address, message)
+    mail_result = _dispatch_emails(admin_msg=admin_msg, user_msg=user_msg)
+
+    if mail_result["user_email_sent"]:
+      resp_msg = "Thank you! Your donation query has been received. A confirmation email has been sent to your inbox."
     else:
-      # Dispatch email sending in a background thread for fast local response
-      email_thread = threading.Thread(
-        target=send_goods_donation_emails_async,
-        args=(app, name, email, phone, category, items, delivery_method, address, message),
-        daemon=True
-      )
-      email_thread.start()
+      resp_msg = "Thank you! Your donation query has been received and saved. Our Nagpur team will contact you within 24–48 hours."
 
     return jsonify({
       "status": "success",
-      "message": "Thank you! Your donation query has been received. A confirmation email has been sent to your inbox."
+      "message": resp_msg,
+      "email_configured": mail_result["email_configured"],
+      "admin_email_sent": mail_result["admin_email_sent"],
+      "user_email_sent": mail_result["user_email_sent"],
     })
   except Exception as e:
     traceback.print_exc()
     return jsonify({"status": "error", "message": str(e)}), 500
 
 
-AI_SYSTEM_PROMPT = """You are the official, helpful AI assistant for Zanzavat Bahuudeshiya Shaikshanik Sanstha, a registered NGO based in Nagpur, Maharashtra, India.
+AI_SYSTEM_PROMPT = """You are the official, helpful AI assistant for Zanzavat Bahuudeshiya Shaikshanik Sanstha, an NGO based in Nagpur, Maharashtra, India.
 
 Key Organization Details:
 - Name: Zanzavat Bahuudeshiya Shaikshanik Sanstha
 - Mission: Uplifting children, families, and rural communities through grassroots educational support, free healthcare checkup camps, and community welfare drives.
-- Core Programs:
-  1. Educating India For India: Grassroots educational drives in slum and rural communities, providing school stationery kits, notebooks, and learning support.
-  2. Wellness for Every Indian: Free primary health & eye checkups, distribution of essential medicines, and doctor consultations.
-  3. Relief & Distribution Drives: Seasonal clothes, winter blankets, and food ration distribution.
-  4. Checkmate Championship: Annual fundraising chess championship across Vidarbha promoting strategic thinking and youth engagement.
+- Core Welfare Sectors:
+  1. Education Sector: Learning drives, school stationery kits, notebooks, academic support, and mentorship for underprivileged children.
+  2. Healthcare Sector: Free medical checkup camps, essential medicines, and preventive hygiene awareness in underserved communities.
+  3. Environment Sector: Tree plantation drives, neighborhood cleanliness campaigns, and sustainability awareness programs.
+- Other Key Initiatives:
+  - Relief & Distribution Drives: Seasonal clothes, winter blankets, and food ration distribution.
+  - Checkmate Championship: Annual fundraising chess championship across Vidarbha promoting strategic thinking and youth engagement.
 - Contact Information:
   - Location: Nagpur, Maharashtra, India
   - Phone: +91 93225 52882
@@ -915,13 +1244,17 @@ def add_cache_headers(response):
     response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
   elif request.path.startswith('/assets/'):
     response.headers['Cache-Control'] = 'public, max-age=86400, stale-while-revalidate=3600'
-  elif any(request.path.endswith(ext) for ext in ('.html', '.json')) or request.path in ('/', '/about', '/impact', '/events', '/join', '/donate', '/donate-goods', '/donate-goods.html', '/contact'):
+  elif any(request.path.endswith(ext) for ext in ('.html', '.json')) or request.path in ('/', '/about', '/impact', '/events', '/events-education', '/events-healthcare', '/events-environment', '/events-fundraising', '/events-other', '/join', '/donate', '/donate-goods', '/donate-goods.html', '/contact'):
     response.headers['Cache-Control'] = 'public, max-age=300, stale-while-revalidate=60'
   return response
 
 
 # Initialize Supabase client on startup
 init_supabase()
+if _is_mail_configured():
+  print(f"[OK] Email SMTP configured ({MAIL_SERVER}:{MAIL_PORT}), admin recipients: {get_admin_recipients()}")
+else:
+  print("[WARNING] Email SMTP not configured (MAIL_USERNAME / MAIL_PASSWORD missing or placeholders).")
 
 if __name__ == '__main__':
   print("=========================================================")

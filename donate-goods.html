@@ -46,7 +46,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Yatra+One&display=swap">
 
   <!-- CSS Link -->
-  <link rel="stylesheet" href="/assets/css/style.css?v=3">
+  <link rel="stylesheet" href="/assets/css/style.css?v=5">
 
   <!-- Structured Data: JSON-LD for Goods Donation Page -->
   <script type="application/ld+json">
@@ -95,6 +95,14 @@
       .goods-split-layout {
         grid-template-columns: 1fr;
         gap: 32px;
+      }
+    }
+    @media (max-width: 768px) {
+      .goods-process-card {
+        padding: 20px 16px !important;
+      }
+      .donate-story h2 {
+        font-size: 1.65rem !important;
       }
     }
     .goods-process-card {
@@ -148,7 +156,6 @@
         <a href="index.html" class="nav-link">Home</a>
         <a href="about.html" class="nav-link">About Us</a>
         <a href="impact.html" class="nav-link">Our Impact</a>
-        <a href="events.html" class="nav-link">Events</a>
         <a href="join.html" class="nav-link">Join Us</a>
         <a href="donate.html" class="nav-link active">Donate</a>
         <a href="contact.html" class="nav-link">Contact</a>
@@ -294,7 +301,7 @@
               </div>
               <div>
                 <h5 style="margin: 0 0 2px 0; font-size: 0.9rem; color: var(--color-charcoal);">100% Direct Delivery & Transparency</h5>
-                <p style="margin: 0; font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.4;">Registered NGO under Societies Registration Act. Every donated item is documented and handed over directly without intermediaries.</p>
+                <p style="margin: 0; font-size: 0.82rem; color: var(--color-text-muted); line-height: 1.4;">Every donated item is documented and handed over directly without intermediaries.</p>
               </div>
             </div>
 
@@ -328,19 +335,19 @@
 
                 <div class="form-group">
                   <label class="form-label" for="g-name">Full Name *</label>
-                  <input type="text" id="g-name" name="name" class="form-control" required
+                  <input type="text" id="g-name" name="name" class="form-control" required autocomplete="name"
                     placeholder="e.g. Vidhitam Chakole">
                 </div>
 
                 <div class="form-group-row">
                   <div class="form-group">
                     <label class="form-label" for="g-email">Email Address *</label>
-                    <input type="email" id="g-email" name="email" class="form-control" required
+                    <input type="email" id="g-email" name="email" class="form-control" required autocomplete="email"
                       placeholder="name@example.com">
                   </div>
                   <div class="form-group">
                     <label class="form-label" for="g-phone">Phone Number *</label>
-                    <input type="tel" id="g-phone" name="phone" class="form-control" required
+                    <input type="tel" id="g-phone" name="phone" class="form-control" required autocomplete="tel" inputmode="tel"
                       placeholder="+91 93225 52882">
                   </div>
                 </div>
@@ -406,7 +413,7 @@
       <div class="footer-grid">
         <div class="footer-brand">
           <h3>Zanzavat Bahuudeshiya Shaikshanik Sanstha</h3>
-          <p>We are a registered multi-purpose educational society dedicated to child welfare,
+          <p>We are a multi-purpose educational society dedicated to child welfare,
             health services, and rural development. Bringing positive change (परिवर्तन) to our communities.</p>
           <div class="footer-social-links">
             <a href="https://www.instagram.com/zanzavat_sanstha" target="_blank" class="footer-social-btn"
@@ -426,7 +433,7 @@
             <li><a href="index.html">Home</a></li>
             <li><a href="about.html">About Us</a></li>
             <li><a href="impact.html">Our Impact</a></li>
-            <li><a href="events.html">Events & Campaigns</a></li>
+            <li><a href="index.html#programs">Our Programs</a></li>
           </ul>
         </div>
 
@@ -476,13 +483,13 @@
 
       <div class="footer-bottom">
         <div>&copy; 2026 Zanzavat Bahuudeshiya Shaikshanik Sanstha. All rights reserved.</div>
-        <div style="font-size: 0.8rem;">Registered NGO • Nagpur, Maharashtra</div>
+        <div style="font-size: 0.8rem;">Nagpur, Maharashtra</div>
       </div>
     </div>
   </footer>
 
   <!-- Main JavaScript Links -->
-  <script src="/assets/js/main.js?v=2"></script>
+  <script src="/assets/js/main.js?v=3"></script>
 </body>
 
 </html>

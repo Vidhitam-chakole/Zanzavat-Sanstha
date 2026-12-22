@@ -60,26 +60,50 @@
      * 2. Mobile Menu Toggle
      */
     initMobileMenu() {
+      const header = document.querySelector('.site-header');
       const hamburger = document.querySelector('.hamburger');
       const navMenu = document.querySelector('.nav-menu');
 
       if (!hamburger || !navMenu) return;
 
+      const backdrop = document.createElement('div');
+      backdrop.className = 'nav-backdrop';
+      backdrop.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(backdrop);
+
       hamburger.setAttribute('aria-expanded', 'false');
 
+      const setMenuState = (isOpen) => {
+        hamburger.classList.toggle('is-active', isOpen);
+        navMenu.classList.toggle('is-active', isOpen);
+        backdrop.classList.toggle('is-active', isOpen);
+        document.body.classList.toggle('nav-open', isOpen);
+        if (header) header.classList.toggle('menu-open', isOpen);
+        hamburger.setAttribute('aria-expanded', String(isOpen));
+      };
+
       hamburger.addEventListener('click', () => {
-        const isActive = hamburger.classList.toggle('is-active');
-        navMenu.classList.toggle('is-active', isActive);
-        hamburger.setAttribute('aria-expanded', String(isActive));
+        setMenuState(!navMenu.classList.contains('is-active'));
       });
+
+      backdrop.addEventListener('click', () => setMenuState(false));
 
       const navLinks = document.querySelectorAll('.nav-link');
       navLinks.forEach(link => {
-        link.addEventListener('click', () => {
-          hamburger.classList.remove('is-active');
-          navMenu.classList.remove('is-active');
-          hamburger.setAttribute('aria-expanded', 'false');
-        });
+        link.addEventListener('click', () => setMenuState(false));
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && navMenu.classList.contains('is-active')) {
+          setMenuState(false);
+          hamburger.focus();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 768 && navMenu.classList.contains('is-active')) {
+          setMenuState(false);
+        }
       });
     }
 
@@ -487,6 +511,13 @@
                 const safeEmail = this.escapeHtml(payload.email);
                 const safeCategory = this.escapeHtml(payload.category);
                 const safePhone = this.escapeHtml(payload.phone);
+                const emailDispatched = result.user_email_sent === true;
+                const emailStatusHeading = emailDispatched
+                  ? 'Confirmation Email Dispatched'
+                  : 'Query Saved Successfully';
+                const emailStatusBody = emailDispatched
+                  ? `An acknowledgment copy has been emailed to <span style="font-weight: 700; color: #2e7d32;">${safeEmail}</span>.`
+                  : `Your details for <span style="font-weight: 700; color: #2e7d32;">${safeEmail}</span> have been saved. Automated confirmation email is currently unavailable, so our team will follow up directly.`;
 
                 const successCard = document.createElement('div');
                 successCard.className = 'goods-success-card';
@@ -510,10 +541,10 @@
                         <rect width="20" height="16" x="2" y="4" rx="2"/>
                         <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
                       </svg>
-                      <span>Confirmation Email Dispatched</span>
+                      <span>${emailStatusHeading}</span>
                     </p>
                     <div style="font-size: 0.9rem; color: #444; margin-bottom: 8px;">
-                      An acknowledgment copy has been emailed to <span style="font-weight: 700; color: #2e7d32;">${safeEmail}</span>.
+                      ${emailStatusBody}
                     </div>
                     <div style="border-top: 1px dashed #c8e6c9; padding-top: 8px; margin-top: 8px; font-size: 0.88rem; color: #555;">
                       <div><strong>Item Category:</strong> ${safeCategory}</div>
@@ -547,7 +578,9 @@
               } else {
                 form.reset();
                 if (feedback) {
-                  if (isVolunteerForm) {
+                  if (result.message) {
+                    feedback.textContent = result.message;
+                  } else if (isVolunteerForm) {
                     feedback.textContent = 'Registration Successful! Thank you for joining Zanzavat. Our Nagpur operations team will contact you shortly.';
                   } else {
                     feedback.textContent = 'Message Sent! Thank you for contacting Zanzavat Sanstha. We will get back to you shortly.';

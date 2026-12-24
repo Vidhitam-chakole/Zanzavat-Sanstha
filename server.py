@@ -1102,7 +1102,7 @@ Key Organization Details:
 - Core Welfare Sectors:
   1. Education Sector: Learning drives, school stationery kits, notebooks, academic support, and mentorship for underprivileged children.
   2. Healthcare Sector: Free medical checkup camps, essential medicines, and preventive hygiene awareness in underserved communities.
-  3. Environment Sector: Tree plantation drives, neighborhood cleanliness campaigns, and sustainability awareness programs.
+  3. Green Legacy (Environment Sector): Flagship initiative in collaboration with the Forest Department, Government of Maharashtra to plant 1,11,111 trees across Nagpur District, inaugurated with Chief Guest Hon'ble Shri Ganesh Naik (Forest Minister, Government of Maharashtra).
 - Other Key Initiatives:
   - Relief & Distribution Drives: Seasonal clothes, winter blankets, and food ration distribution.
   - Checkmate Championship: Annual fundraising chess championship across Vidarbha promoting strategic thinking and youth engagement.
@@ -1111,7 +1111,7 @@ Key Organization Details:
   - Phone: +91 93225 52882
   - Email: zanzavatsanstha@gmail.com
   - Instagram: @zanzavat_sanstha
-- Getting Involved: Visitors can donate funds online via the Donate page (/donate), donate physical goods such as clothes, books, stationery, or dry rations via the Donate Goods page (/donate-goods, drop-off in Nagpur), register as volunteers via the Join Us page (/join), or get in touch via the Contact Us form (/contact).
+- Getting Involved: Visitors can donate funds via direct bank transfer on the Donate page (/donate) — Account Name: ZANZAVAT BAHUUDESHIYA SHAIKSHANIK SANSTHA, Account Number: 000200210000390, IFSC Code: IBKL0510WUC — donate physical goods such as clothes, books, stationery, or dry rations via the Donate Goods page (/donate-goods, drop-off in Nagpur), register as volunteers via the Join Us page (/join), or get in touch via the Contact Us form (/contact).
 
 Guidelines:
 - Always be polite, encouraging, empathetic, and concise.

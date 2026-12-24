@@ -15,7 +15,7 @@ A non-governmental organization dedicated to child welfare, health services, and
 | Our Impact | `impact.html` | Statistics, beneficiary stories, achievement cards |
 | Events | `events.html` + `events/*.html` | Static event listing cards linking to individual event detail pages (with legacy hash redirects) |
 | Join Us | `join.html` | Volunteer registration form |
-| Donate | `donate.html` | Online donation info and UPI QR section |
+| Donate | `donate.html` | Online donation info and bank transfer details |
 | Donate Goods | `donate-goods.html` | In-kind goods donation query form (clothes, books, rations, supplies) |
 | Contact | `contact.html` | Contact form and office location |
 

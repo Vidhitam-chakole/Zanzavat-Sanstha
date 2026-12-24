@@ -8,7 +8,7 @@
  <meta name="description"
   content="Support Zanzavat Bahuudeshiya Shaikshanik Sanstha in Nagpur. Sponsor school kits, free medicine drives, and dry food rations for underprivileged communities.">
  <meta name="keywords"
-  content="Donate Zanzavat Sanstha, NGO donation Nagpur, sponsor child education India, support medical camp, charity donation Maharashtra, UPI donation NGO">
+  content="Donate Zanzavat Sanstha, NGO donation Nagpur, sponsor child education India, support medical camp, charity donation Maharashtra, bank transfer donation NGO">
  <meta name="author" content="Zanzavat Bahuudeshiya Shaikshanik Sanstha">
  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
  <meta name="theme-color" content="#C82333">
@@ -25,7 +25,7 @@
  <meta property="og:site_name" content="Zanzavat Bahuudeshiya Shaikshanik Sanstha">
  <meta property="og:title" content="Donate & Support Our Cause | Zanzavat Bahuudeshiya Shaikshanik Sanstha">
  <meta property="og:description"
-  content="Your generosity empowers rural students and delivers essential health camps and ration packs. Donate securely to Zanzavat Sanstha via UPI.">
+  content="Your generosity empowers rural students and delivers essential health camps and ration packs. Donate securely to Zanzavat Sanstha via direct bank transfer.">
  <meta property="og:url" content="https://www.zanzavatsanstha.in/donate">
  <meta property="og:image" content="https://www.zanzavatsanstha.in/assets/images/about/about-main.webp">
  <meta property="og:image:alt" content="Donate to Zanzavat Sanstha Nagpur">
@@ -46,7 +46,7 @@
   href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Yatra+One&display=swap">
 
  <!-- CSS Link -->
- <link rel="stylesheet" href="/assets/css/style.css?v=5">
+ <link rel="stylesheet" href="/assets/css/style.css?v=11">
 
  <!-- Structured Data: JSON-LD for Donation Page (AEO / GEO) -->
  <script type="application/ld+json">
@@ -195,21 +195,52 @@
      </div>
     </div>
 
-    <!-- Bank Details and QR Column -->
+    <!-- Bank Transfer Details Column -->
     <div class="donate-details-box">
 
-     <!-- QR Card -->
+     <!-- Bank Transfer Card -->
      <div class="donate-card">
-      <h4 class="donate-card-title"><span>📱</span> Scan to Pay (UPI)</h4>
-      <div class="donate-qr-wrapper">
-       <div class="donate-qr-image">
-        <!-- Simulation of QR Code graphics -->
-        <div class="donate-qr-placeholder"></div>
-        <div class="donate-qr-box"></div>
+      <h4 class="donate-card-title">
+       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 21h18"/>
+        <path d="M3 10h18"/>
+        <path d="M5 6l7-3 7 3"/>
+        <path d="M4 10v11"/>
+        <path d="M20 10v11"/>
+        <path d="M8 14v3"/>
+        <path d="M12 14v3"/>
+        <path d="M16 14v3"/>
+       </svg>
+       <span>Bank Transfer Details</span>
+      </h4>
+
+      <div class="bank-details-list">
+       <div class="bank-detail-item">
+        <span class="bank-detail-lbl">Account Name</span>
+        <div class="bank-detail-val">
+         <span class="bank-detail-text">ZANZAVAT BAHUUDESHIYA SHAIKSHANIK SANSTHA</span>
+         <button type="button" class="copy-btn" data-copy="ZANZAVAT BAHUUDESHIYA SHAIKSHANIK SANSTHA" aria-label="Copy Account Name">Copy</button>
+        </div>
        </div>
-       <p style="font-size: 0.85rem; color: var(--color-text-muted); margin-bottom: 0;">Scan this placeholder QR
-        with Google Pay, PhonePe, Paytm, or any BHIM UPI application to make a donation.</p>
+
+       <div class="bank-detail-item">
+        <span class="bank-detail-lbl">Account Number</span>
+        <div class="bank-detail-val">
+         <span class="bank-detail-text bank-detail-code">000200210000390</span>
+         <button type="button" class="copy-btn" data-copy="000200210000390" aria-label="Copy Account Number">Copy</button>
+        </div>
+       </div>
+
+       <div class="bank-detail-item">
+        <span class="bank-detail-lbl">IFSC Code</span>
+        <div class="bank-detail-val">
+         <span class="bank-detail-text bank-detail-code">IBKL0510WUC</span>
+         <button type="button" class="copy-btn" data-copy="IBKL0510WUC" aria-label="Copy IFSC Code">Copy</button>
+        </div>
+       </div>
       </div>
+
+      <p class="bank-transfer-note">Transfer directly via NEFT, RTGS, or IMPS from any bank app or branch. After completing your transfer, please share the transaction reference at <a href="mailto:zanzavatsanstha@gmail.com">zanzavatsanstha@gmail.com</a> for your official receipt.</p>
      </div>
 
     </div>
@@ -247,7 +278,7 @@
      <h4 class="footer-links-title">Get Involved</h4>
      <ul class="footer-links-list">
       <li><a href="join.html">Become a Volunteer</a></li>
-      <li><a href="donate.html">Donate Funds (UPI)</a></li>
+      <li><a href="donate.html">Donate Funds (Bank Transfer)</a></li>
       <li><a href="donate-goods.html">Donate Goods (In-Kind)</a></li>
       <li><a href="contact.html">Contact Us</a></li>
      </ul>
@@ -279,7 +310,7 @@
  </footer>
 
  <!-- Main JavaScript Links -->
- <script src="/assets/js/main.js?v=3"></script>
+ <script src="/assets/js/main.js?v=4"></script>
 </body>
 
 </html>

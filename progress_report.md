@@ -91,7 +91,7 @@ Zanzavat-Sanstha-Web-page/
 ├── events.html                 # Static events grid linking to /events/*.html (with legacy hash redirects)
 ├── events/                     # Dedicated static event detail HTML pages + event-template.html
 ├── join.html                   # Volunteer registration form with validation and submit handler
-├── donate.html                 # Online donation info & UPI QR section
+├── donate.html                 # Online donation info & bank transfer details
 ├── donate-goods.html           # In-kind goods donation query form & 3-step guide
 ├── contact.html                # Get in touch contact form + direct phone/email/location info
 ├── server.py                   # Flask backend with CORS, API endpoints, escaped email templates, Supabase & local IO
